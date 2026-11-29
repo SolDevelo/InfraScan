@@ -96,6 +96,9 @@ variables:
   - name: FAIL_ON
     default: never
     description: "Exit-code-1 threshold: never (default), new_high_critical, new_critical, new_any (only findings the PR adds; skipped on the default branch), any, high_critical, grade_a-grade_f, priority_critical-priority_info."
+  - name: FAIL_ON_UNSCANNED_IMAGES
+    default: "false"
+    description: "Fail the scan with exit code 1 if any container image could not be scanned. The report is still generated."
   - name: BASELINE
     default: infrascan-baseline/infrascan-baseline.json
     description: Path (relative to the repository root) read for cost/finding delta, if present. Missing file is treated as "no baseline" -- safe by default, no setup required beyond declaring the cache (see docs/BITBUCKET_PIPELINE.md).

@@ -1,9 +1,11 @@
-
+import json
+import sys
 from types import SimpleNamespace
 
 import pytest
 
-from cli import should_fail
+import cli
+from cli import should_fail, should_fail_on_unscanned_images
 
 
 def make_args(fail_on):
@@ -278,3 +280,225 @@ def test_fail_on_empty_results():
     )
 
     assert result is False
+
+@pytest.mark.parametrize(
+    "enabled, unscanned, expected",
+    [
+        (False, [], False),
+        (
+            False,
+            [
+                {
+                    "image": "example/missing:latest",
+                    "file": "docker-compose.yml",
+                    "reason": "Image not found",
+                }
+            ],
+            False,
+        ),
+        (True, [], False),
+        (
+            True,
+            [
+                {
+                    "image": "example/missing:latest",
+                    "file": "docker-compose.yml",
+                    "reason": "Image not found",
+                }
+            ],
+            True,
+        ),
+    ],
+)
+def test_fail_on_unscanned_images(enabled, unscanned, expected):
+    args = SimpleNamespace(
+        fail_on_unscanned_images=enabled
+    )
+
+    report = {
+        "metadata": {
+            "unscanned_images": unscanned
+        }
+    }
+
+    result = should_fail_on_unscanned_images(args, report)
+
+    assert result is expected
+
+
+@pytest.mark.parametrize(
+    "report",
+    [
+        {},
+        {"metadata": {}},
+    ],
+)
+def test_fail_on_unscanned_images_missing_metadata(report):
+    args = SimpleNamespace(
+        fail_on_unscanned_images=True
+    )
+
+    assert should_fail_on_unscanned_images(args, report) is False
+
+
+def test_fail_on_unscanned_images_logs_each_image(caplog):
+    args = SimpleNamespace(
+        fail_on_unscanned_images=True
+    )
+
+    unscanned = [
+        {
+            "image": "example/missing:latest",
+            "file": "docker-compose.yml",
+            "reason": "Image not found",
+        },
+        {
+            "image": "example/private:latest",
+            "file": "deployment.yaml",
+            "reason": "Authentication failed",
+        },
+    ]
+
+    report = {
+        "metadata": {
+            "unscanned_images": unscanned
+        }
+    }
+
+    with caplog.at_level("ERROR"):
+        result = should_fail_on_unscanned_images(args, report)
+
+    assert result is True
+
+    for image in unscanned:
+        assert any(
+            record.levelname == "ERROR"
+            and image["image"] in record.getMessage()
+            and image["file"] in record.getMessage()
+            and image["reason"] in record.getMessage()
+            for record in caplog.records
+        )
+
+
+def test_fail_on_unscanned_images_disabled_does_not_log_error(caplog):
+    args = SimpleNamespace(
+        fail_on_unscanned_images=False
+    )
+
+    report = {
+        "metadata": {
+            "unscanned_images": [
+                {
+                    "image": "example/missing:latest",
+                    "file": "docker-compose.yml",
+                    "reason": "Image not found",
+                }
+            ]
+        }
+    }
+
+    with caplog.at_level("ERROR"):
+        result = should_fail_on_unscanned_images(args, report)
+
+    assert result is False
+    assert not caplog.records
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_setup_args_fail_on_unscanned_images(
+    monkeypatch,
+    enabled,
+):
+    argv = ["infrascan", "--fail-on", "never"]
+
+    if enabled:
+        argv.append("--fail-on-unscanned-images")
+
+    monkeypatch.setattr(sys, "argv", argv)
+
+    args = cli.setup_args()
+
+    assert args.fail_on_unscanned_images is enabled
+    assert args.fail_on == "never"
+@pytest.mark.parametrize(
+    "enabled, has_unscanned, expected_exit",
+    [
+        (False, False, 0),
+        (False, True, 0),
+        (True, False, 0),
+        (True, True, 1),
+    ],
+)
+def test_main_unscanned_images_exit_code_and_report(
+    monkeypatch,
+    tmp_path,
+    enabled,
+    has_unscanned,
+    expected_exit,
+):
+    report_path = tmp_path / "report.json"
+
+    unscanned = [
+        {
+            "image": "example/missing:latest",
+            "file": "docker-compose.yml",
+            "reason": "Image not found",
+        }
+    ] if has_unscanned else []
+
+    argv = [
+        "infrascan",
+        str(tmp_path),
+        "--scanner", "containers",
+        "--framework", "all",
+        "--format", "json",
+        "--out", str(report_path),
+        "--fail-on", "never",
+        "--pr-comment", "false",
+        "--step-summary", "false",
+        "--no-tips",
+    ]
+
+    if enabled:
+        argv.append("--fail-on-unscanned-images")
+
+    monkeypatch.setattr(sys, "argv", argv)
+    monkeypatch.setattr(cli, "load_dotenv", lambda: None)
+    monkeypatch.setattr(cli, "setup_logging", lambda: None)
+    monkeypatch.setattr(cli, "detect_platform", lambda: "none")
+
+    monkeypatch.delenv("SLACK_WEBHOOK_URL", raising=False)
+
+    monkeypatch.setattr(
+        cli,
+        "emit_annotations",
+        lambda *args, **kwargs: None,
+    )
+
+    def fake_scan_directory(path, **kwargs):
+        kwargs["scan_info"].update({
+            "unscanned_images": unscanned,
+            "container_images_total": 1,
+            "container_images_scanned": 0 if has_unscanned else 1,
+        })
+
+        return [], 1, []
+
+    monkeypatch.setattr(
+        cli,
+        "scan_directory",
+        fake_scan_directory,
+    )
+
+    with pytest.raises(SystemExit) as exc:
+        cli.main()
+
+    assert exc.value.code == expected_exit
+    assert report_path.is_file()
+
+    report = json.loads(
+        report_path.read_text(encoding="utf-8")
+    )
+
+    assert report["metadata"].get(
+        "unscanned_images", []
+    ) == unscanned

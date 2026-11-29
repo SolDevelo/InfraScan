@@ -125,6 +125,9 @@ infrascan --scanner comprehensive --fail-on high_critical
 # Fail if the overall grade is C or worse
 infrascan --fail-on grade_c
 
+# Fail if any container image could not be scanned
+infrascan --scanner containers --fail-on-unscanned-images
+
 # Force a specific framework
 infrascan --framework kubernetes --scanner comprehensive
 
@@ -160,6 +163,7 @@ Scanners can be combined with a comma, e.g. `--scanner regex,containers`.
 | `--download-external-modules` | Allow Checkov to download external Terraform modules. |
 | `--traffic-profile` | `auto`, `small`, `medium` or `large`. Default: `auto`. See [Traffic profiles](#traffic-profiles). |
 | `--fail-on` | Exit with code 1 when the result matches or is worse than the threshold: `any`, `high_critical`, `grade_a` … `grade_f`, `priority_critical` … `priority_info`. `new_any`, `new_high_critical` and `new_critical` count only findings absent from `--baseline` (in CI: those added by the PR) and are skipped without one. Default: `never`. |
+| `--fail-on-unscanned-images` | Exit with code 1 if any container image could not be scanned. The report is still generated. Works independently of `--fail-on` and excludes intentionally ignored images. Disabled by default (warning only). |
 | `--baseline` | Path to an earlier InfraScan JSON result to compare against (cost and finding deltas). |
 | `--baseline-out` | Write the current result as JSON for use as a future baseline, regardless of `--format`. |
 | `--alert-on` | Severity threshold for PR comments and annotations: `critical`, `high`, `medium`, `low`, `any_new` or `none`. Default: `any_new`. |
