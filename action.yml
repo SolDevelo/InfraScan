@@ -1,5 +1,5 @@
 name: 'InfraScan – IaC Cost & Security Scanner'
-description: 'Scan IaC (Terraform, K8s, Helm, CloudFormation, Ansible) for security, Terraform for cost, and containers for CVEs in CI/CD'
+description: 'Scan IaC (Terraform, K8s, Helm, CloudFormation, Ansible) for security, Terraform for cost, and containers and Java dependencies for CVEs in CI/CD'
 author: 'SolDevelo'
 branding:
   icon: 'alert-triangle'
@@ -10,7 +10,7 @@ inputs:
     required: false
     default: '.'
   scanner:
-    description: 'Scanner to use (regex, checkov, containers, comprehensive)'
+    description: 'Scanner to use (regex, checkov, containers, dependencies, comprehensive)'
     required: false
     default: 'comprehensive'
   format:
@@ -136,11 +136,20 @@ runs:
           echo "skip=false" >> "$GITHUB_OUTPUT"
           exit 0
         fi
-        # Query patterns from the scanner image; fall back to a safe hard-coded set
-        PATTERNS=$(docker run --rm "${{ steps.image.outputs.ref }}" cli --list-patterns \
+        # Never skip a scan when scanner patterns cannot be retrieved.
+        if ! PATTERNS=$(docker run --rm "${{ steps.image.outputs.ref }}" cli --list-patterns \
           --scanner "${{ inputs.scanner }}" 2>/dev/null \
           | python3 -c "import json,sys; [print(p) for p in json.load(sys.stdin).get('patterns',[])]" \
-          2>/dev/null || printf '\.tf$\n\.tfvars$\n\.hcl$\n\.ya?ml$\nDockerfile')
+          2>/dev/null); then
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        if [ -z "$PATTERNS" ]; then
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
         MATCH=false
         while IFS= read -r pat; do
           if echo "$CHANGED" | grep -qE "$pat"; then
@@ -185,9 +194,9 @@ runs:
       uses: actions/cache/restore@v4
       with:
         path: ${{ runner.temp }}/infrascan-baseline.json
-        key: infrascan-${{ github.base_ref }}-${{ github.event.pull_request.base.sha }}
+        key: infrascan-baseline-v2-${{ inputs.scanner }}-${{ github.base_ref }}-${{ github.event.pull_request.base.sha }}
         restore-keys: |
-          infrascan-${{ github.base_ref }}-
+          infrascan-baseline-v2-${{ inputs.scanner }}-${{ github.base_ref }}-
 
     # ── Baseline fallback: scan base branch when cache is cold ────────────────
     - name: Scan base branch (baseline fallback)
@@ -408,7 +417,7 @@ runs:
       uses: actions/cache/save@v4
       with:
         path: ${{ runner.temp }}/infrascan-baseline.json
-        key: infrascan-${{ github.base_ref }}-${{ github.event.pull_request.base.sha }}
+        key: infrascan-baseline-v2-${{ inputs.scanner }}-${{ github.base_ref }}-${{ github.event.pull_request.base.sha }}
 
     # Saved from the default branch itself, so every PR can restore it --
     # GitHub scopes caches saved by a PR run to that PR only.
@@ -417,7 +426,7 @@ runs:
       uses: actions/cache/save@v4
       with:
         path: ${{ runner.temp }}/infrascan-baseline.json
-        key: infrascan-${{ github.ref_name }}-${{ github.sha }}
+        key: infrascan-baseline-v2-${{ inputs.scanner }}-${{ github.ref_name }}-${{ github.sha }}
 
     # ── Save Grype DB cache ────────────────────────────────────────────────────
     # always(): a scan that fails the job via fail-on still downloaded a

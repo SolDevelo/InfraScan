@@ -207,7 +207,7 @@ def _report_data_fields(report_dict: dict) -> list:
     report schema has typed fields, so use them instead of another Markdown
     table for the headline numbers.
     """
-    overall = report_dict.get('overall', {})
+    overall = report_dict.get('overall') or {}
     metrics = report_dict.get('metrics', {})
     savings = metrics.get('savings_estimate', {})
     bd = overall.get('severity_breakdown', {})
@@ -219,6 +219,36 @@ def _report_data_fields(report_dict: dict) -> list:
         fields.append({'title': 'Monthly cost', 'type': 'TEXT', 'value': f"${total_cost:,.2f}"})
     fields.append({'title': 'Critical findings', 'type': 'NUMBER', 'value': bd.get('critical', 0)})
     fields.append({'title': 'High findings', 'type': 'NUMBER', 'value': bd.get('high', 0)})
+    dependency_grade = report_dict.get('dependencies')
+
+    metadata = report_dict.get('metadata') or {}
+    dependency_total = metadata.get(
+        'dependency_manifests_total', 0
+    )
+
+    if dependency_grade or dependency_total:
+        fields.append({
+            'title': 'Dependency Security',
+            'type': 'TEXT',
+            'value': (
+                f"{dependency_grade.get('letter', '?')} "
+                f"({dependency_grade.get('percentage', 0)}%)"
+                if dependency_grade
+                else 'N/A'
+            ),
+        })
+
+    if dependency_total:
+        scanned = metadata.get(
+            'dependency_manifests_scanned', 0
+        )
+
+        fields.append({
+            'title': 'Java manifests scanned',
+            'type': 'TEXT',
+            'value': f"{scanned}/{dependency_total}",
+        })
+
     return fields
 
 
@@ -234,7 +264,7 @@ def _report_details_text(report_dict: dict, baseline: Optional[dict] = None) -> 
     (_report_data_fields) already covers the headline numbers -- this is
     just a short category breakdown plus the cost trend.
     """
-    overall = report_dict.get('overall', {})
+    overall = report_dict.get('overall') or {}
     metrics = report_dict.get('metrics', {})
     savings = metrics.get('savings_estimate', {})
 
@@ -250,6 +280,7 @@ def _report_details_text(report_dict: dict, baseline: Optional[dict] = None) -> 
         ('Security', report_dict.get('security', {})),
         ('Cost', report_dict.get('cost', {})),
         ('Containers', report_dict.get('container', {})),
+        ('Dependencies', report_dict.get('dependencies')),
     ):
         line = _cat_line(name, g)
         if line:
@@ -275,6 +306,48 @@ def _report_details_text(report_dict: dict, baseline: Optional[dict] = None) -> 
         lines.append("")
         lines.append(f"WARNING: {len(unscanned)} of {total} container images could not be scanned "
                      f"(container results incomplete): {names}{more}")
+
+    lines.append("")
+    metadata = report_dict.get('metadata') or {}
+    dependency_total = metadata.get(
+        'dependency_manifests_total', 0
+    )
+
+    dependency_coverage = metadata.get(
+        'dependency_coverage'
+    ) or []
+
+    if dependency_total:
+        dependency_scanned = metadata.get(
+            'dependency_manifests_scanned', 0
+        )
+
+        lines.append(
+            f"Java manifests scanned: "
+            f"{dependency_scanned}/{dependency_total}"
+        )
+
+    if dependency_coverage:
+        lines.append(
+            "WARNING: Dependency scan coverage is incomplete."
+        )
+
+        for entry in dependency_coverage[:3]:
+            reason = " ".join(
+                str(entry.get('reason', '')).split()
+            )[:250]
+
+            lines.append(
+                f"{entry.get('file', 'Unknown')} "
+                f"({entry.get('status', 'unknown')}): "
+                f"{reason}"
+            )
+
+        if len(dependency_coverage) > 3:
+            lines.append(
+                f"... and {len(dependency_coverage) - 3} "
+                "more manifests."
+            )
 
     lines.append("")
     lines.append("See this report's annotations for per-finding detail, or the full HTML report artifact.")
@@ -342,7 +415,7 @@ def upsert_bb_report(report_dict: dict, baseline: Optional[dict] = None, run_url
         logger.warning(f"Skipping Bitbucket Code Insights report: missing {', '.join(missing)}")
         return
     try:
-        overall = report_dict.get('overall', {})
+        overall = report_dict.get('overall') or {}
         bd = overall.get('severity_breakdown', {})
         path = f"repositories/{ctx['workspace']}/{ctx['repo_slug']}/commit/{commit}/reports/{REPORT_ID}"
         _reports_api_call('DELETE', path)
@@ -374,6 +447,22 @@ _EXTERNAL_ID_RE = re.compile(r'[^A-Za-z0-9_.-]+')
 def _annotation_external_id(f: dict, is_container: bool, path: str) -> str:
     rid = f.get('rule_id') or f.get('check_id', 'finding')
     line = f.get('line', '')
+    if f.get('scanner') == 'osv-scanner':
+        import hashlib
+
+        identity = json.dumps([
+            rid,
+            path,
+            f.get('package', ''),
+            f.get('package_version', ''),
+        ])
+
+        digest = hashlib.sha256(
+            identity.encode('utf-8')
+        ).hexdigest()
+
+        return f"infrascan-dependency-{digest}"
+
     prefix = 'container' if is_container else 'iac'
     raw = f"infrascan-{prefix}-{rid}-{path}-{line}"
     return _EXTERNAL_ID_RE.sub('-', raw)[:450]
@@ -408,7 +497,8 @@ def emit_bb_annotations(report_dict: dict, baseline: dict, alert_on: str, max_pe
     all_findings = (
         list(findings.get('security', [])) +
         list(findings.get('container', [])) +
-        list(findings.get('cost', []))
+        list(findings.get('cost', [])) +
+        list(findings.get('dependencies', []))
     )
 
     alert_sevs = set()
@@ -461,6 +551,16 @@ def emit_bb_annotations(report_dict: dict, baseline: dict, alert_on: str, max_pe
             image_counts[image] = count + 1
         rid  = f.get('rule_id') or f.get('check_id', 'FINDING')
         desc = f.get('description', f.get('name', rid))
+
+        if f.get('scanner') == 'osv-scanner':
+            package = f.get('package', 'Unknown')
+            installed = f.get('package_version', 'Unknown')
+            fixed = f.get('fix_version') or 'N/A'
+
+            desc = (
+                f"{package} | Installed: {installed} "
+                f"| Fixed: {fixed} | {desc}"
+            )
         # A finding is one entry in report_dict (so grading/counts never
         # double up), but a container finding from an image shared across
         # multiple compose/k8s files legitimately affects each of them --

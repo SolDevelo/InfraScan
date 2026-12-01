@@ -2561,6 +2561,11 @@ def _findings_section_md(
         # Normalise: collapse whitespace/newlines, escape pipe (table breaker)
         desc = " ".join(raw_desc.replace("\r", "").replace("\n", " ").split())
         desc = desc.replace("|", "\u2502")[:90]
+        if f.get("scanner") == "osv-scanner":
+            rid = _dependency_md_text(rid)
+            loc = _dependency_md_text(loc)
+            desc = _dependency_finding_description(f)
+
         rows.append(f"| {sev} | {rid} | {loc} | {desc} |")
 
     table = [
@@ -2635,6 +2640,7 @@ def format_ci_summary_md(
     cost_g  = report_dict.get("cost", {})
     sec_g   = report_dict.get("security", {})
     cont_g  = report_dict.get("container", {})
+    dep_g   = report_dict.get("dependencies")
     findings = report_dict.get("findings", {})
     metrics  = report_dict.get("metrics", {})
     savings  = metrics.get("savings_estimate", {})
@@ -2662,10 +2668,12 @@ def format_ci_summary_md(
     _grade_row("Security",  sec_g)
     _grade_row("Cost",      cost_g)
     _grade_row("Containers", cont_g)
+    _grade_row("Dependencies", dep_g)
 
     if grade_rows:
         lines += ["| Category | Grade | Findings |", "|---|---|---|"] + grade_rows + [""]
     lines += _unscanned_images_md(report_dict, detailed=True)
+    lines += _dependency_coverage_md(report_dict, detailed=True)
 
     # ── 2. Infrastructure cost / baseline delta ──────────────────────────────
     total_cost_early = savings.get("total_infra_cost_usd_month")
@@ -2694,6 +2702,7 @@ def format_ci_summary_md(
     all_sec  = list(findings.get("security", []))
     all_cont = list(findings.get("container", []))
     all_cost = list(findings.get("cost", []))
+    all_dep  = list(findings.get("dependencies", []))
 
     def _by_sev(lst: List[dict], sev: str) -> List[dict]:
         return [f for f in lst if f.get("severity", "").lower() == sev]
@@ -2701,12 +2710,14 @@ def format_ci_summary_md(
     sec_lim  = _limits("security")
     cont_lim = _limits("container")
     cost_lim = _limits("cost")
+    dep_lim  = _limits("dependencies")
 
     # CRITICAL — always expanded, all sources
     crit_all = (
         _by_sev(all_sec, "critical") +
         _by_sev(all_cont, "critical") +
-        _by_sev(all_cost, "critical")
+        _by_sev(all_cost, "critical") +
+        _by_sev(all_dep, "critical")
     )
     if crit_all:
         lines += _findings_section_md("CRITICAL findings", crit_all,
@@ -2719,14 +2730,22 @@ def format_ci_summary_md(
     high_sec_all  = _by_sev(all_sec, "high")
     high_cont_all = _by_sev(all_cont, "high")
     high_cost_all = _by_sev(all_cost, "high")
-    total_high = len(high_sec_all) + len(high_cont_all) + len(high_cost_all)
+    high_dep_all = _by_sev(all_dep, "high")
+    total_high = (
+        len(high_sec_all)
+        + len(high_cont_all)
+        + len(high_cost_all)
+        + len(high_dep_all)
+    )
     high_sec_lim  = sec_lim.get("high")
     high_cont_lim = cont_lim.get("high")
     high_cost_lim = cost_lim.get("high")
+    high_dep_lim = dep_lim.get("high")
     high_all = (
         (high_sec_all  if high_sec_lim  is None else high_sec_all[:high_sec_lim]) +
         (high_cont_all if high_cont_lim is None else high_cont_all[:high_cont_lim]) +
-        (high_cost_all if high_cost_lim is None else high_cost_all[:high_cost_lim])
+        (high_cost_all if high_cost_lim is None else high_cost_all[:high_cost_lim]) +
+        (high_dep_all if high_dep_lim is None else high_dep_all[:high_dep_lim])
     )
     if high_all:
         lines += _findings_section_md("HIGH findings", high_all,
@@ -2743,9 +2762,17 @@ def format_ci_summary_md(
     med_sec  = med_sec_all[:sec_lim.get("medium") or 0]
     med_cont = med_cont_all[:(med_cont_limit or 0)]
     med_cost = med_cost_all[:cost_lim.get("medium") or 0]
-    total_med = len(med_sec_all) + len(med_cont_all) + len(med_cost_all)
+    med_dep_all = _by_sev(all_dep, "medium")
+    med_dep = med_dep_all[:dep_lim.get("medium")]
 
-    shown_med = med_sec + med_cont + med_cost
+    total_med = (
+        len(med_sec_all)
+        + len(med_cont_all)
+        + len(med_cost_all)
+        + len(med_dep_all)
+    )
+
+    shown_med = med_sec + med_cont + med_cost + med_dep
     if shown_med:
         lines += _findings_section_md("MEDIUM findings",
                                        shown_med,
@@ -2806,17 +2833,119 @@ def format_ci_summary_md(
 
 
 def finding_key(f: dict) -> tuple:
-    """Identity of a finding across scans: rule + file (not line -- lines move)."""
-    return (f.get("rule_id") or f.get("check_id", ""), f.get("file", ""))
+    """Return a stable finding identity across scans."""
+    rule_id = f.get("rule_id") or f.get("check_id", "")
+    file_path = f.get("file", "")
+
+    if f.get("scanner") == "osv-scanner":
+        return (
+            rule_id,
+            file_path,
+            f.get("package", ""),
+        )
+
+    return rule_id, file_path
 
 
 def baseline_finding_keys(baseline: dict) -> set:
-    """finding_key() of every finding in a baseline report."""
-    bf = (baseline or {}).get("findings", {})
+    """Return finding identities from a baseline report."""
+    findings = (baseline or {}).get("findings", {})
+
+    categories = (
+        "security",
+        "container",
+        "cost",
+        "dependencies",
+    )
+
     return {
-        finding_key(f)
-        for f in list(bf.get("security", [])) + list(bf.get("container", [])) + list(bf.get("cost", []))
+        finding_key(finding)
+        for category in categories
+        for finding in findings.get(category, [])
     }
+
+
+def _dependency_md_text(value) -> str:
+    """Escape untrusted dependency data for Markdown reports."""
+    from html import escape
+
+    text = " ".join(str(value or "").split())
+    text = escape(text, quote=True)
+
+    for char in "|`[]*_\\~!":
+        text = text.replace(char, f"&#{ord(char)};")
+
+    return text
+
+
+def _dependency_finding_description(finding: dict) -> str:
+    """Format dependency package and version information."""
+    package = finding.get("package", "Unknown")
+    installed = finding.get("package_version", "Unknown")
+    fixed = finding.get("fix_version") or "N/A"
+
+    return _dependency_md_text(
+        f"{package} | Installed: {installed} | Fixed: {fixed}"
+    )
+
+
+def _dependency_coverage_md(
+    report_dict: dict,
+    detailed: bool = False,
+) -> List[str]:
+    """Describe Java dependency scan coverage."""
+    metadata = report_dict.get("metadata") or {}
+
+    total = metadata.get("dependency_manifests_total", 0)
+    scanned = metadata.get("dependency_manifests_scanned", 0)
+    coverage = metadata.get("dependency_coverage") or []
+
+    if not total and not coverage:
+        return []
+
+    lines = [
+        "### Dependency Scan Coverage",
+        "",
+        f"**Manifests scanned:** {scanned}/{total}",
+        "",
+    ]
+
+    if coverage:
+        lines += [
+            "**Warning:** Dependency scan coverage is incomplete.",
+            "",
+        ]
+
+        limit = len(coverage) if detailed else 10
+
+        for entry in coverage[:limit]:
+            filename = _dependency_md_text(
+                entry.get("file", "Unknown")
+            )
+
+            status = _dependency_md_text(
+                entry.get("status", "unknown")
+            )
+
+            reason = str(entry.get("reason", ""))
+
+            if not detailed and len(reason) > 400:
+                reason = reason[:400] + "..."
+
+            reason = _dependency_md_text(reason)
+
+            lines.append(
+                f"- {filename} ({status}): {reason}"
+            )
+
+        if len(coverage) > limit:
+            lines.append(
+                f"- ... and {len(coverage) - limit} more manifests."
+            )
+
+        lines.append("")
+
+    return lines
 
 
 def format_pr_comment_md(
@@ -2858,15 +2987,17 @@ def format_pr_comment_md(
     findings = report_dict.get("findings", {})
     metrics  = report_dict.get("metrics", {})
     savings  = metrics.get("savings_estimate", {})
-    overall  = report_dict.get("overall", {})
+    overall  = report_dict.get("overall") or {}
     cost_g   = report_dict.get("cost", {})
     sec_g    = report_dict.get("security", {})
     cont_g   = report_dict.get("container", {})
+    dep_g    = report_dict.get("dependencies")
 
     all_findings = (
         list(findings.get("security", [])) +
         list(findings.get("container", [])) +
-        list(findings.get("cost", []))
+        list(findings.get("cost", [])) +
+        list(findings.get("dependencies", []))
     )
 
     # Map alert_on to severity set
@@ -2950,8 +3081,8 @@ def format_pr_comment_md(
     # Grade change detection
     grade_dropped = False
     grade_change_msg = ""
-    if baseline:
-        base_overall = baseline.get("overall", {})
+    if baseline and baseline.get("overall") and overall:
+        base_overall = baseline["overall"]
         base_letter  = base_overall.get("letter", "A")
         curr_letter  = overall.get("letter", "A")
         grade_idx = {'A': 0, 'B': 1, 'C': 2, 'D': 3, 'F': 4}
@@ -2983,7 +3114,11 @@ def format_pr_comment_md(
     # Build comment
     letter = overall.get("letter", "?")
     pct    = overall.get("percentage", 0)
-    title = f"## 🔍 InfraScan: {letter} ({pct}%){grade_change_msg}"
+    title = (
+        f"## 🔍 InfraScan: {letter} ({pct}%){grade_change_msg}"
+        if overall
+        else "## 🔍 InfraScan: N/A"
+    )
     lines  = [title, ""]
 
     # ── Grade overview table (always) ─────────────────────────────────────────
@@ -3005,10 +3140,12 @@ def format_pr_comment_md(
         _grade_row("Security",   sec_g),
         _grade_row("Cost",       cost_g),
         _grade_row("Containers", cont_g),
+        _grade_row("Dependencies", dep_g),
     ] if r]
     if grade_rows:
         lines += ["| Category | Grade | Findings |", "|---|---|---|"] + grade_rows + [""]
     lines += _unscanned_images_md(report_dict)
+    lines += _dependency_coverage_md(report_dict)
 
     # ── Infrastructure cost (show if exists OR changed above threshold) ───────
     show_cost = total_cost > 0 or abs(cost_delta) >= min_cost_delta
@@ -3059,6 +3196,11 @@ def format_pr_comment_md(
             line_n = f.get("line", "")
             loc   = f"{fname}:{line_n}" if line_n else fname
             desc  = (f.get("description", f.get("name", "")))[:70]
+            if f.get("scanner") == "osv-scanner":
+                rid = _dependency_md_text(rid)
+                loc = _dependency_md_text(loc)
+                desc = _dependency_finding_description(f)
+
             lines.append(f"| {emoji} {sev} | {rid} | {loc} | {desc} |")
         
         if overflow > 0:
