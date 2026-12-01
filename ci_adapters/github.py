@@ -40,7 +40,8 @@ def emit_annotations(report_dict: dict, baseline: dict, alert_on: str) -> None:
     all_findings = (
         list(findings.get('security', [])) +
         list(findings.get('container', [])) +
-        list(findings.get('cost', []))
+        list(findings.get('cost', [])) +
+        list(findings.get('dependencies', []))
     )
 
     # Map alert_on to severity levels
@@ -97,6 +98,39 @@ def emit_annotations(report_dict: dict, baseline: dict, alert_on: str) -> None:
         line  = f.get('line', '')
         desc  = f.get('description', f.get('name', rid))
         loc   = f"file={fpath}" + (f",line={line}" if line else "")
+        if f.get('scanner') == 'osv-scanner':
+            package = f.get('package', 'Unknown')
+            installed = f.get('package_version', 'Unknown')
+            fixed = f.get('fix_version') or 'N/A'
+
+            desc = (
+                f"{package} | Installed: {installed} "
+                f"| Fixed: {fixed} | {desc}"
+            )
+
+            def escape_command(value):
+                return (
+                    str(value)
+                    .replace('%', '%25')
+                    .replace('\r', '%0D')
+                    .replace('\n', '%0A')
+                )
+
+            def escape_property(value):
+                return (
+                    escape_command(value)
+                    .replace(':', '%3A')
+                    .replace(',', '%2C')
+                )
+
+            fpath = escape_property(fpath)
+            rid = escape_property(rid)
+            desc = escape_command(desc)
+
+            loc = f"file={fpath}" + (
+                f",line={line}" if line else ""
+            )
+
         print(f"::{level} {loc},title={rid}::{desc}")
 
     # Cost-increase annotations only when a baseline is present. These share

@@ -1,0 +1,2888 @@
+{
+  "results": [
+    {
+      "source": {
+        "path": "pom.xml",
+        "type": "lockfile"
+      },
+      "packages": [
+        {
+          "package": {
+            "name": "org.springframework:spring-web",
+            "version": "",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/org.springframework/spring-web"
+          }
+        }
+      ]
+    },
+    {
+      "source": {
+        "path": "pom.xml",
+        "type": "unknown"
+      },
+      "packages": [
+        {
+          "package": {
+            "name": "org.springframework:spring-web",
+            "version": "5.3.7",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/org.springframework/spring-web@5.3.7"
+          },
+          "groups": [
+            {
+              "ids": [
+                "GHSA-2rmj-mq67-h97g"
+              ],
+              "aliases": [
+                "CVE-2024-38809",
+                "GHSA-2rmj-mq67-h97g"
+              ],
+              "max_severity": "5.3"
+            },
+            {
+              "ids": [
+                "GHSA-2wrp-6fg6-hmc5"
+              ],
+              "aliases": [
+                "CVE-2024-22262",
+                "GHSA-2wrp-6fg6-hmc5"
+              ],
+              "max_severity": "8.1"
+            },
+            {
+              "ids": [
+                "GHSA-4gc7-5j7h-4qph"
+              ],
+              "aliases": [
+                "CVE-2024-38820",
+                "GHSA-4gc7-5j7h-4qph"
+              ],
+              "max_severity": "5.3"
+            },
+            {
+              "ids": [
+                "GHSA-4wrc-f8pq-fpqp"
+              ],
+              "aliases": [
+                "CVE-2016-1000027",
+                "GHSA-4wrc-f8pq-fpqp"
+              ],
+              "max_severity": "9.8"
+            },
+            {
+              "ids": [
+                "GHSA-ccgv-vj62-xf9h"
+              ],
+              "aliases": [
+                "CVE-2024-22243",
+                "GHSA-ccgv-vj62-xf9h"
+              ],
+              "max_severity": "8.1"
+            },
+            {
+              "ids": [
+                "GHSA-hgjh-9rj2-g67j"
+              ],
+              "aliases": [
+                "CVE-2024-22259",
+                "GHSA-hgjh-9rj2-g67j"
+              ],
+              "max_severity": "8.1"
+            }
+          ],
+          "vulnerabilities": [
+            {
+              "affected": [
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/09/GHSA-2rmj-mq67-h97g/GHSA-2rmj-mq67-h97g.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-web",
+                    "purl": "pkg:maven/org.springframework/spring-web"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "0"
+                        },
+                        {
+                          "fixed": "5.3.38"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "1.0",
+                    "1.0-rc1",
+                    "1.0.1",
+                    "1.1",
+                    "1.1-rc1",
+                    "1.1-rc2",
+                    "1.1.1",
+                    "1.1.2",
+                    "1.1.3",
+                    "1.1.4",
+                    "1.1.5",
+                    "1.2",
+                    "1.2-rc1",
+                    "1.2-rc2",
+                    "1.2.1",
+                    "1.2.2",
+                    "1.2.3",
+                    "1.2.4",
+                    "1.2.5",
+                    "1.2.6",
+                    "1.2.7",
+                    "1.2.8",
+                    "1.2.9",
+                    "2.0",
+                    "2.0-m1",
+                    "2.0-m2",
+                    "2.0-m3",
+                    "2.0-m4",
+                    "2.0-m5",
+                    "2.0-rc1",
+                    "2.0-rc2",
+                    "2.0.1",
+                    "2.0.2",
+                    "2.0.3",
+                    "2.0.4",
+                    "2.0.5",
+                    "2.0.6",
+                    "2.0.7",
+                    "2.0.8",
+                    "2.5",
+                    "2.5.1",
+                    "2.5.2",
+                    "2.5.3",
+                    "2.5.4",
+                    "2.5.5",
+                    "2.5.6",
+                    "2.5.6.SEC01",
+                    "2.5.6.SEC02",
+                    "2.5.6.SEC03",
+                    "3.0.0.RELEASE",
+                    "3.0.1.RELEASE",
+                    "3.0.2.RELEASE",
+                    "3.0.3.RELEASE",
+                    "3.0.4.RELEASE",
+                    "3.0.5.RELEASE",
+                    "3.0.6.RELEASE",
+                    "3.0.7.RELEASE",
+                    "3.1.0.RELEASE",
+                    "3.1.1.RELEASE",
+                    "3.1.2.RELEASE",
+                    "3.1.3.RELEASE",
+                    "3.1.4.RELEASE",
+                    "3.2.0.RELEASE",
+                    "3.2.1.RELEASE",
+                    "3.2.10.RELEASE",
+                    "3.2.11.RELEASE",
+                    "3.2.12.RELEASE",
+                    "3.2.13.RELEASE",
+                    "3.2.14.RELEASE",
+                    "3.2.15.RELEASE",
+                    "3.2.16.RELEASE",
+                    "3.2.17.RELEASE",
+                    "3.2.18.RELEASE",
+                    "3.2.2.RELEASE",
+                    "3.2.3.RELEASE",
+                    "3.2.4.RELEASE",
+                    "3.2.5.RELEASE",
+                    "3.2.6.RELEASE",
+                    "3.2.7.RELEASE",
+                    "3.2.8.RELEASE",
+                    "3.2.9.RELEASE",
+                    "4.0.0.RELEASE",
+                    "4.0.1.RELEASE",
+                    "4.0.2.RELEASE",
+                    "4.0.3.RELEASE",
+                    "4.0.4.RELEASE",
+                    "4.0.5.RELEASE",
+                    "4.0.6.RELEASE",
+                    "4.0.7.RELEASE",
+                    "4.0.8.RELEASE",
+                    "4.0.9.RELEASE",
+                    "4.1.0.RELEASE",
+                    "4.1.1.RELEASE",
+                    "4.1.2.RELEASE",
+                    "4.1.3.RELEASE",
+                    "4.1.4.RELEASE",
+                    "4.1.5.RELEASE",
+                    "4.1.6.RELEASE",
+                    "4.1.7.RELEASE",
+                    "4.1.8.RELEASE",
+                    "4.1.9.RELEASE",
+                    "4.2.0.RELEASE",
+                    "4.2.1.RELEASE",
+                    "4.2.2.RELEASE",
+                    "4.2.3.RELEASE",
+                    "4.2.4.RELEASE",
+                    "4.2.5.RELEASE",
+                    "4.2.6.RELEASE",
+                    "4.2.7.RELEASE",
+                    "4.2.8.RELEASE",
+                    "4.2.9.RELEASE",
+                    "4.3.0.RELEASE",
+                    "4.3.1.RELEASE",
+                    "4.3.10.RELEASE",
+                    "4.3.11.RELEASE",
+                    "4.3.12.RELEASE",
+                    "4.3.13.RELEASE",
+                    "4.3.14.RELEASE",
+                    "4.3.15.RELEASE",
+                    "4.3.16.RELEASE",
+                    "4.3.17.RELEASE",
+                    "4.3.18.RELEASE",
+                    "4.3.19.RELEASE",
+                    "4.3.2.RELEASE",
+                    "4.3.20.RELEASE",
+                    "4.3.21.RELEASE",
+                    "4.3.22.RELEASE",
+                    "4.3.23.RELEASE",
+                    "4.3.24.RELEASE",
+                    "4.3.25.RELEASE",
+                    "4.3.26.RELEASE",
+                    "4.3.27.RELEASE",
+                    "4.3.28.RELEASE",
+                    "4.3.29.RELEASE",
+                    "4.3.3.RELEASE",
+                    "4.3.30.RELEASE",
+                    "4.3.4.RELEASE",
+                    "4.3.5.RELEASE",
+                    "4.3.6.RELEASE",
+                    "4.3.7.RELEASE",
+                    "4.3.8.RELEASE",
+                    "4.3.9.RELEASE",
+                    "5.0.0.RELEASE",
+                    "5.0.1.RELEASE",
+                    "5.0.10.RELEASE",
+                    "5.0.11.RELEASE",
+                    "5.0.12.RELEASE",
+                    "5.0.13.RELEASE",
+                    "5.0.14.RELEASE",
+                    "5.0.15.RELEASE",
+                    "5.0.16.RELEASE",
+                    "5.0.17.RELEASE",
+                    "5.0.18.RELEASE",
+                    "5.0.19.RELEASE",
+                    "5.0.2.RELEASE",
+                    "5.0.20.RELEASE",
+                    "5.0.3.RELEASE",
+                    "5.0.4.RELEASE",
+                    "5.0.5.RELEASE",
+                    "5.0.6.RELEASE",
+                    "5.0.7.RELEASE",
+                    "5.0.8.RELEASE",
+                    "5.0.9.RELEASE",
+                    "5.1.0.RELEASE",
+                    "5.1.1.RELEASE",
+                    "5.1.10.RELEASE",
+                    "5.1.11.RELEASE",
+                    "5.1.12.RELEASE",
+                    "5.1.13.RELEASE",
+                    "5.1.14.RELEASE",
+                    "5.1.15.RELEASE",
+                    "5.1.16.RELEASE",
+                    "5.1.17.RELEASE",
+                    "5.1.18.RELEASE",
+                    "5.1.19.RELEASE",
+                    "5.1.2.RELEASE",
+                    "5.1.20.RELEASE",
+                    "5.1.3.RELEASE",
+                    "5.1.4.RELEASE",
+                    "5.1.5.RELEASE",
+                    "5.1.6.RELEASE",
+                    "5.1.7.RELEASE",
+                    "5.1.8.RELEASE",
+                    "5.1.9.RELEASE",
+                    "5.2.0.RELEASE",
+                    "5.2.1.RELEASE",
+                    "5.2.10.RELEASE",
+                    "5.2.11.RELEASE",
+                    "5.2.12.RELEASE",
+                    "5.2.13.RELEASE",
+                    "5.2.14.RELEASE",
+                    "5.2.15.RELEASE",
+                    "5.2.16.RELEASE",
+                    "5.2.17.RELEASE",
+                    "5.2.18.RELEASE",
+                    "5.2.19.RELEASE",
+                    "5.2.2.RELEASE",
+                    "5.2.20.RELEASE",
+                    "5.2.21.RELEASE",
+                    "5.2.22.RELEASE",
+                    "5.2.23.RELEASE",
+                    "5.2.24.RELEASE",
+                    "5.2.25.RELEASE",
+                    "5.2.3.RELEASE",
+                    "5.2.4.RELEASE",
+                    "5.2.5.RELEASE",
+                    "5.2.6.RELEASE",
+                    "5.2.7.RELEASE",
+                    "5.2.8.RELEASE",
+                    "5.2.9.RELEASE",
+                    "5.3.0",
+                    "5.3.1",
+                    "5.3.10",
+                    "5.3.11",
+                    "5.3.12",
+                    "5.3.13",
+                    "5.3.14",
+                    "5.3.15",
+                    "5.3.16",
+                    "5.3.17",
+                    "5.3.18",
+                    "5.3.19",
+                    "5.3.2",
+                    "5.3.20",
+                    "5.3.21",
+                    "5.3.22",
+                    "5.3.23",
+                    "5.3.24",
+                    "5.3.25",
+                    "5.3.26",
+                    "5.3.27",
+                    "5.3.28",
+                    "5.3.29",
+                    "5.3.3",
+                    "5.3.30",
+                    "5.3.31",
+                    "5.3.32",
+                    "5.3.33",
+                    "5.3.34",
+                    "5.3.35",
+                    "5.3.36",
+                    "5.3.37",
+                    "5.3.4",
+                    "5.3.5",
+                    "5.3.6",
+                    "5.3.7",
+                    "5.3.8",
+                    "5.3.9"
+                  ]
+                },
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/09/GHSA-2rmj-mq67-h97g/GHSA-2rmj-mq67-h97g.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-web",
+                    "purl": "pkg:maven/org.springframework/spring-web"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "6.0.0"
+                        },
+                        {
+                          "fixed": "6.0.23"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "6.0.0",
+                    "6.0.1",
+                    "6.0.10",
+                    "6.0.11",
+                    "6.0.12",
+                    "6.0.13",
+                    "6.0.14",
+                    "6.0.15",
+                    "6.0.16",
+                    "6.0.17",
+                    "6.0.18",
+                    "6.0.19",
+                    "6.0.2",
+                    "6.0.20",
+                    "6.0.21",
+                    "6.0.22",
+                    "6.0.3",
+                    "6.0.4",
+                    "6.0.5",
+                    "6.0.6",
+                    "6.0.7",
+                    "6.0.8",
+                    "6.0.9"
+                  ]
+                },
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/09/GHSA-2rmj-mq67-h97g/GHSA-2rmj-mq67-h97g.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-web",
+                    "purl": "pkg:maven/org.springframework/spring-web"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "6.1.0"
+                        },
+                        {
+                          "fixed": "6.1.12"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "6.1.0",
+                    "6.1.1",
+                    "6.1.10",
+                    "6.1.11",
+                    "6.1.2",
+                    "6.1.3",
+                    "6.1.4",
+                    "6.1.5",
+                    "6.1.6",
+                    "6.1.7",
+                    "6.1.8",
+                    "6.1.9"
+                  ]
+                }
+              ],
+              "aliases": [
+                "CVE-2024-38809"
+              ],
+              "database_specific": {
+                "cwe_ids": [
+                  "CWE-1333",
+                  "CWE-400"
+                ],
+                "github_reviewed": true,
+                "github_reviewed_at": "2024-09-24T18:34:43Z",
+                "nvd_published_at": "2024-09-27T17:15:12Z",
+                "severity": "MODERATE"
+              },
+              "details": "### Description\nApplications that parse ETags from `If-Match` or `If-None-Match` request headers are vulnerable to DoS attack.\n\n### Affected Spring Products and Versions\norg.springframework:spring-web in versions \n\n6.1.0 through 6.1.11\n6.0.0 through 6.0.22\n5.3.0 through 5.3.37\n\nOlder, unsupported versions are also affected\n\n### Mitigation\nUsers of affected versions should upgrade to the corresponding fixed version.\n6.1.x -> 6.1.12\n6.0.x -> 6.0.23\n5.3.x -> 5.3.38\nNo other mitigation steps are necessary.\n\nUsers of older, unsupported versions could enforce a size limit on `If-Match` and `If-None-Match` headers, e.g. through a Filter.",
+              "id": "GHSA-2rmj-mq67-h97g",
+              "modified": "2026-09-10T03:50:55.885781916Z",
+              "published": "2024-09-24T18:34:43Z",
+              "references": [
+                {
+                  "type": "ADVISORY",
+                  "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-38809"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/issues/33372"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/commit/582bfccbb72e5c8959a0b472d1dc7d03a20520f3"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/commit/8d16a50907c11f7e6b407d878a26e84eba08a533"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/commit/bb17ad8314b81850a939fd265fb53b3361705e85"
+                },
+                {
+                  "type": "PACKAGE",
+                  "url": "https://github.com/spring-projects/spring-framework"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://spring.io/security/cve-2024-38809"
+                }
+              ],
+              "schema_version": "1.9.0",
+              "severity": [
+                {
+                  "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+                  "type": "CVSS_V3"
+                }
+              ],
+              "summary": "Spring Framework DoS via conditional HTTP request"
+            },
+            {
+              "affected": [
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/04/GHSA-2wrp-6fg6-hmc5/GHSA-2wrp-6fg6-hmc5.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-web",
+                    "purl": "pkg:maven/org.springframework/spring-web"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "0"
+                        },
+                        {
+                          "fixed": "5.3.34"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "1.0",
+                    "1.0-rc1",
+                    "1.0.1",
+                    "1.1",
+                    "1.1-rc1",
+                    "1.1-rc2",
+                    "1.1.1",
+                    "1.1.2",
+                    "1.1.3",
+                    "1.1.4",
+                    "1.1.5",
+                    "1.2",
+                    "1.2-rc1",
+                    "1.2-rc2",
+                    "1.2.1",
+                    "1.2.2",
+                    "1.2.3",
+                    "1.2.4",
+                    "1.2.5",
+                    "1.2.6",
+                    "1.2.7",
+                    "1.2.8",
+                    "1.2.9",
+                    "2.0",
+                    "2.0-m1",
+                    "2.0-m2",
+                    "2.0-m3",
+                    "2.0-m4",
+                    "2.0-m5",
+                    "2.0-rc1",
+                    "2.0-rc2",
+                    "2.0.1",
+                    "2.0.2",
+                    "2.0.3",
+                    "2.0.4",
+                    "2.0.5",
+                    "2.0.6",
+                    "2.0.7",
+                    "2.0.8",
+                    "2.5",
+                    "2.5.1",
+                    "2.5.2",
+                    "2.5.3",
+                    "2.5.4",
+                    "2.5.5",
+                    "2.5.6",
+                    "2.5.6.SEC01",
+                    "2.5.6.SEC02",
+                    "2.5.6.SEC03",
+                    "3.0.0.RELEASE",
+                    "3.0.1.RELEASE",
+                    "3.0.2.RELEASE",
+                    "3.0.3.RELEASE",
+                    "3.0.4.RELEASE",
+                    "3.0.5.RELEASE",
+                    "3.0.6.RELEASE",
+                    "3.0.7.RELEASE",
+                    "3.1.0.RELEASE",
+                    "3.1.1.RELEASE",
+                    "3.1.2.RELEASE",
+                    "3.1.3.RELEASE",
+                    "3.1.4.RELEASE",
+                    "3.2.0.RELEASE",
+                    "3.2.1.RELEASE",
+                    "3.2.10.RELEASE",
+                    "3.2.11.RELEASE",
+                    "3.2.12.RELEASE",
+                    "3.2.13.RELEASE",
+                    "3.2.14.RELEASE",
+                    "3.2.15.RELEASE",
+                    "3.2.16.RELEASE",
+                    "3.2.17.RELEASE",
+                    "3.2.18.RELEASE",
+                    "3.2.2.RELEASE",
+                    "3.2.3.RELEASE",
+                    "3.2.4.RELEASE",
+                    "3.2.5.RELEASE",
+                    "3.2.6.RELEASE",
+                    "3.2.7.RELEASE",
+                    "3.2.8.RELEASE",
+                    "3.2.9.RELEASE",
+                    "4.0.0.RELEASE",
+                    "4.0.1.RELEASE",
+                    "4.0.2.RELEASE",
+                    "4.0.3.RELEASE",
+                    "4.0.4.RELEASE",
+                    "4.0.5.RELEASE",
+                    "4.0.6.RELEASE",
+                    "4.0.7.RELEASE",
+                    "4.0.8.RELEASE",
+                    "4.0.9.RELEASE",
+                    "4.1.0.RELEASE",
+                    "4.1.1.RELEASE",
+                    "4.1.2.RELEASE",
+                    "4.1.3.RELEASE",
+                    "4.1.4.RELEASE",
+                    "4.1.5.RELEASE",
+                    "4.1.6.RELEASE",
+                    "4.1.7.RELEASE",
+                    "4.1.8.RELEASE",
+                    "4.1.9.RELEASE",
+                    "4.2.0.RELEASE",
+                    "4.2.1.RELEASE",
+                    "4.2.2.RELEASE",
+                    "4.2.3.RELEASE",
+                    "4.2.4.RELEASE",
+                    "4.2.5.RELEASE",
+                    "4.2.6.RELEASE",
+                    "4.2.7.RELEASE",
+                    "4.2.8.RELEASE",
+                    "4.2.9.RELEASE",
+                    "4.3.0.RELEASE",
+                    "4.3.1.RELEASE",
+                    "4.3.10.RELEASE",
+                    "4.3.11.RELEASE",
+                    "4.3.12.RELEASE",
+                    "4.3.13.RELEASE",
+                    "4.3.14.RELEASE",
+                    "4.3.15.RELEASE",
+                    "4.3.16.RELEASE",
+                    "4.3.17.RELEASE",
+                    "4.3.18.RELEASE",
+                    "4.3.19.RELEASE",
+                    "4.3.2.RELEASE",
+                    "4.3.20.RELEASE",
+                    "4.3.21.RELEASE",
+                    "4.3.22.RELEASE",
+                    "4.3.23.RELEASE",
+                    "4.3.24.RELEASE",
+                    "4.3.25.RELEASE",
+                    "4.3.26.RELEASE",
+                    "4.3.27.RELEASE",
+                    "4.3.28.RELEASE",
+                    "4.3.29.RELEASE",
+                    "4.3.3.RELEASE",
+                    "4.3.30.RELEASE",
+                    "4.3.4.RELEASE",
+                    "4.3.5.RELEASE",
+                    "4.3.6.RELEASE",
+                    "4.3.7.RELEASE",
+                    "4.3.8.RELEASE",
+                    "4.3.9.RELEASE",
+                    "5.0.0.RELEASE",
+                    "5.0.1.RELEASE",
+                    "5.0.10.RELEASE",
+                    "5.0.11.RELEASE",
+                    "5.0.12.RELEASE",
+                    "5.0.13.RELEASE",
+                    "5.0.14.RELEASE",
+                    "5.0.15.RELEASE",
+                    "5.0.16.RELEASE",
+                    "5.0.17.RELEASE",
+                    "5.0.18.RELEASE",
+                    "5.0.19.RELEASE",
+                    "5.0.2.RELEASE",
+                    "5.0.20.RELEASE",
+                    "5.0.3.RELEASE",
+                    "5.0.4.RELEASE",
+                    "5.0.5.RELEASE",
+                    "5.0.6.RELEASE",
+                    "5.0.7.RELEASE",
+                    "5.0.8.RELEASE",
+                    "5.0.9.RELEASE",
+                    "5.1.0.RELEASE",
+                    "5.1.1.RELEASE",
+                    "5.1.10.RELEASE",
+                    "5.1.11.RELEASE",
+                    "5.1.12.RELEASE",
+                    "5.1.13.RELEASE",
+                    "5.1.14.RELEASE",
+                    "5.1.15.RELEASE",
+                    "5.1.16.RELEASE",
+                    "5.1.17.RELEASE",
+                    "5.1.18.RELEASE",
+                    "5.1.19.RELEASE",
+                    "5.1.2.RELEASE",
+                    "5.1.20.RELEASE",
+                    "5.1.3.RELEASE",
+                    "5.1.4.RELEASE",
+                    "5.1.5.RELEASE",
+                    "5.1.6.RELEASE",
+                    "5.1.7.RELEASE",
+                    "5.1.8.RELEASE",
+                    "5.1.9.RELEASE",
+                    "5.2.0.RELEASE",
+                    "5.2.1.RELEASE",
+                    "5.2.10.RELEASE",
+                    "5.2.11.RELEASE",
+                    "5.2.12.RELEASE",
+                    "5.2.13.RELEASE",
+                    "5.2.14.RELEASE",
+                    "5.2.15.RELEASE",
+                    "5.2.16.RELEASE",
+                    "5.2.17.RELEASE",
+                    "5.2.18.RELEASE",
+                    "5.2.19.RELEASE",
+                    "5.2.2.RELEASE",
+                    "5.2.20.RELEASE",
+                    "5.2.21.RELEASE",
+                    "5.2.22.RELEASE",
+                    "5.2.23.RELEASE",
+                    "5.2.24.RELEASE",
+                    "5.2.25.RELEASE",
+                    "5.2.3.RELEASE",
+                    "5.2.4.RELEASE",
+                    "5.2.5.RELEASE",
+                    "5.2.6.RELEASE",
+                    "5.2.7.RELEASE",
+                    "5.2.8.RELEASE",
+                    "5.2.9.RELEASE",
+                    "5.3.0",
+                    "5.3.1",
+                    "5.3.10",
+                    "5.3.11",
+                    "5.3.12",
+                    "5.3.13",
+                    "5.3.14",
+                    "5.3.15",
+                    "5.3.16",
+                    "5.3.17",
+                    "5.3.18",
+                    "5.3.19",
+                    "5.3.2",
+                    "5.3.20",
+                    "5.3.21",
+                    "5.3.22",
+                    "5.3.23",
+                    "5.3.24",
+                    "5.3.25",
+                    "5.3.26",
+                    "5.3.27",
+                    "5.3.28",
+                    "5.3.29",
+                    "5.3.3",
+                    "5.3.30",
+                    "5.3.31",
+                    "5.3.32",
+                    "5.3.33",
+                    "5.3.4",
+                    "5.3.5",
+                    "5.3.6",
+                    "5.3.7",
+                    "5.3.8",
+                    "5.3.9"
+                  ]
+                },
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/04/GHSA-2wrp-6fg6-hmc5/GHSA-2wrp-6fg6-hmc5.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-web",
+                    "purl": "pkg:maven/org.springframework/spring-web"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "6.0.0"
+                        },
+                        {
+                          "fixed": "6.0.19"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "6.0.0",
+                    "6.0.1",
+                    "6.0.10",
+                    "6.0.11",
+                    "6.0.12",
+                    "6.0.13",
+                    "6.0.14",
+                    "6.0.15",
+                    "6.0.16",
+                    "6.0.17",
+                    "6.0.18",
+                    "6.0.2",
+                    "6.0.3",
+                    "6.0.4",
+                    "6.0.5",
+                    "6.0.6",
+                    "6.0.7",
+                    "6.0.8",
+                    "6.0.9"
+                  ]
+                },
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/04/GHSA-2wrp-6fg6-hmc5/GHSA-2wrp-6fg6-hmc5.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-web",
+                    "purl": "pkg:maven/org.springframework/spring-web"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "6.1.0"
+                        },
+                        {
+                          "fixed": "6.1.6"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "6.1.0",
+                    "6.1.1",
+                    "6.1.2",
+                    "6.1.3",
+                    "6.1.4",
+                    "6.1.5"
+                  ]
+                }
+              ],
+              "aliases": [
+                "CVE-2024-22262"
+              ],
+              "database_specific": {
+                "cwe_ids": [
+                  "CWE-601"
+                ],
+                "github_reviewed": true,
+                "github_reviewed_at": "2024-04-16T16:15:13Z",
+                "nvd_published_at": "2024-04-16T06:15:46Z",
+                "severity": "HIGH"
+              },
+              "details": "Applications that use UriComponentsBuilder to parse an externally provided URL (e.g. through a query parameter) AND perform validation checks on the host of the parsed URL may be vulnerable to a  open redirect https://cwe.mitre.org/data/definitions/601.html  attack or to a SSRF attack if the URL is used after passing validation checks.\n\nThis is the same as  CVE-2024-22259 https://spring.io/security/cve-2024-22259  and  CVE-2024-22243 https://spring.io/security/cve-2024-22243 , but with different input.",
+              "id": "GHSA-2wrp-6fg6-hmc5",
+              "modified": "2026-09-10T03:50:11.076262382Z",
+              "published": "2024-04-16T06:30:28Z",
+              "references": [
+                {
+                  "type": "ADVISORY",
+                  "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-22262"
+                },
+                {
+                  "type": "PACKAGE",
+                  "url": "https://github.com/spring-projects/spring-framework"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/blob/main/spring-web/src/main/java/org/springframework/web/util/UriComponentsBuilder.java"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://security.netapp.com/advisory/ntap-20240524-0003"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://spring.io/security/cve-2024-22262"
+                }
+              ],
+              "schema_version": "1.9.0",
+              "severity": [
+                {
+                  "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:N",
+                  "type": "CVSS_V3"
+                }
+              ],
+              "summary": "Spring Framework URL Parsing with Host Validation"
+            },
+            {
+              "affected": [
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/10/GHSA-4gc7-5j7h-4qph/GHSA-4gc7-5j7h-4qph.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-context",
+                    "purl": "pkg:maven/org.springframework/spring-context"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "6.1.0"
+                        },
+                        {
+                          "fixed": "6.1.14"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "6.1.0",
+                    "6.1.1",
+                    "6.1.10",
+                    "6.1.11",
+                    "6.1.12",
+                    "6.1.13",
+                    "6.1.2",
+                    "6.1.3",
+                    "6.1.4",
+                    "6.1.5",
+                    "6.1.6",
+                    "6.1.7",
+                    "6.1.8",
+                    "6.1.9"
+                  ]
+                },
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/10/GHSA-4gc7-5j7h-4qph/GHSA-4gc7-5j7h-4qph.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-web",
+                    "purl": "pkg:maven/org.springframework/spring-web"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "6.1.0"
+                        },
+                        {
+                          "fixed": "6.1.14"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "6.1.0",
+                    "6.1.1",
+                    "6.1.10",
+                    "6.1.11",
+                    "6.1.12",
+                    "6.1.13",
+                    "6.1.2",
+                    "6.1.3",
+                    "6.1.4",
+                    "6.1.5",
+                    "6.1.6",
+                    "6.1.7",
+                    "6.1.8",
+                    "6.1.9"
+                  ]
+                },
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/10/GHSA-4gc7-5j7h-4qph/GHSA-4gc7-5j7h-4qph.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-web",
+                    "purl": "pkg:maven/org.springframework/spring-web"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "6.0.0"
+                        },
+                        {
+                          "last_affected": "6.0.24"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "6.0.0",
+                    "6.0.1",
+                    "6.0.10",
+                    "6.0.11",
+                    "6.0.12",
+                    "6.0.13",
+                    "6.0.14",
+                    "6.0.15",
+                    "6.0.16",
+                    "6.0.17",
+                    "6.0.18",
+                    "6.0.19",
+                    "6.0.2",
+                    "6.0.20",
+                    "6.0.21",
+                    "6.0.22",
+                    "6.0.23",
+                    "6.0.3",
+                    "6.0.4",
+                    "6.0.5",
+                    "6.0.6",
+                    "6.0.7",
+                    "6.0.8",
+                    "6.0.9"
+                  ]
+                },
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/10/GHSA-4gc7-5j7h-4qph/GHSA-4gc7-5j7h-4qph.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-context",
+                    "purl": "pkg:maven/org.springframework/spring-context"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "6.0.0"
+                        },
+                        {
+                          "last_affected": "6.0.24"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "6.0.0",
+                    "6.0.1",
+                    "6.0.10",
+                    "6.0.11",
+                    "6.0.12",
+                    "6.0.13",
+                    "6.0.14",
+                    "6.0.15",
+                    "6.0.16",
+                    "6.0.17",
+                    "6.0.18",
+                    "6.0.19",
+                    "6.0.2",
+                    "6.0.20",
+                    "6.0.21",
+                    "6.0.22",
+                    "6.0.23",
+                    "6.0.3",
+                    "6.0.4",
+                    "6.0.5",
+                    "6.0.6",
+                    "6.0.7",
+                    "6.0.8",
+                    "6.0.9"
+                  ]
+                },
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/10/GHSA-4gc7-5j7h-4qph/GHSA-4gc7-5j7h-4qph.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-context",
+                    "purl": "pkg:maven/org.springframework/spring-context"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "0"
+                        },
+                        {
+                          "last_affected": "5.3.40"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "1.0",
+                    "1.0-m4",
+                    "1.0-rc1",
+                    "1.0.1",
+                    "1.1",
+                    "1.1-rc1",
+                    "1.1-rc2",
+                    "1.1.1",
+                    "1.1.2",
+                    "1.1.3",
+                    "1.1.4",
+                    "1.1.5",
+                    "1.2",
+                    "1.2-rc1",
+                    "1.2-rc2",
+                    "1.2.1",
+                    "1.2.2",
+                    "1.2.3",
+                    "1.2.4",
+                    "1.2.5",
+                    "1.2.6",
+                    "1.2.7",
+                    "1.2.8",
+                    "1.2.9",
+                    "2.0",
+                    "2.0-m1",
+                    "2.0-m2",
+                    "2.0-m3",
+                    "2.0-m4",
+                    "2.0-m5",
+                    "2.0-rc1",
+                    "2.0-rc2",
+                    "2.0.1",
+                    "2.0.2",
+                    "2.0.3",
+                    "2.0.4",
+                    "2.0.5",
+                    "2.0.6",
+                    "2.0.7",
+                    "2.0.8",
+                    "2.5",
+                    "2.5.1",
+                    "2.5.2",
+                    "2.5.3",
+                    "2.5.4",
+                    "2.5.5",
+                    "2.5.6",
+                    "2.5.6.SEC01",
+                    "2.5.6.SEC02",
+                    "2.5.6.SEC03",
+                    "3.0.0.RELEASE",
+                    "3.0.1.RELEASE",
+                    "3.0.2.RELEASE",
+                    "3.0.3.RELEASE",
+                    "3.0.4.RELEASE",
+                    "3.0.5.RELEASE",
+                    "3.0.6.RELEASE",
+                    "3.0.7.RELEASE",
+                    "3.1.0.RELEASE",
+                    "3.1.1.RELEASE",
+                    "3.1.2.RELEASE",
+                    "3.1.3.RELEASE",
+                    "3.1.4.RELEASE",
+                    "3.2.0.RELEASE",
+                    "3.2.1.RELEASE",
+                    "3.2.10.RELEASE",
+                    "3.2.11.RELEASE",
+                    "3.2.12.RELEASE",
+                    "3.2.13.RELEASE",
+                    "3.2.14.RELEASE",
+                    "3.2.15.RELEASE",
+                    "3.2.16.RELEASE",
+                    "3.2.17.RELEASE",
+                    "3.2.18.RELEASE",
+                    "3.2.2.RELEASE",
+                    "3.2.3.RELEASE",
+                    "3.2.4.RELEASE",
+                    "3.2.5.RELEASE",
+                    "3.2.6.RELEASE",
+                    "3.2.7.RELEASE",
+                    "3.2.8.RELEASE",
+                    "3.2.9.RELEASE",
+                    "4.0.0.RELEASE",
+                    "4.0.1.RELEASE",
+                    "4.0.2.RELEASE",
+                    "4.0.3.RELEASE",
+                    "4.0.4.RELEASE",
+                    "4.0.5.RELEASE",
+                    "4.0.6.RELEASE",
+                    "4.0.7.RELEASE",
+                    "4.0.8.RELEASE",
+                    "4.0.9.RELEASE",
+                    "4.1.0.RELEASE",
+                    "4.1.1.RELEASE",
+                    "4.1.2.RELEASE",
+                    "4.1.3.RELEASE",
+                    "4.1.4.RELEASE",
+                    "4.1.5.RELEASE",
+                    "4.1.6.RELEASE",
+                    "4.1.7.RELEASE",
+                    "4.1.8.RELEASE",
+                    "4.1.9.RELEASE",
+                    "4.2.0.RELEASE",
+                    "4.2.1.RELEASE",
+                    "4.2.2.RELEASE",
+                    "4.2.3.RELEASE",
+                    "4.2.4.RELEASE",
+                    "4.2.5.RELEASE",
+                    "4.2.6.RELEASE",
+                    "4.2.7.RELEASE",
+                    "4.2.8.RELEASE",
+                    "4.2.9.RELEASE",
+                    "4.3.0.RELEASE",
+                    "4.3.1.RELEASE",
+                    "4.3.10.RELEASE",
+                    "4.3.11.RELEASE",
+                    "4.3.12.RELEASE",
+                    "4.3.13.RELEASE",
+                    "4.3.14.RELEASE",
+                    "4.3.15.RELEASE",
+                    "4.3.16.RELEASE",
+                    "4.3.17.RELEASE",
+                    "4.3.18.RELEASE",
+                    "4.3.19.RELEASE",
+                    "4.3.2.RELEASE",
+                    "4.3.20.RELEASE",
+                    "4.3.21.RELEASE",
+                    "4.3.22.RELEASE",
+                    "4.3.23.RELEASE",
+                    "4.3.24.RELEASE",
+                    "4.3.25.RELEASE",
+                    "4.3.26.RELEASE",
+                    "4.3.27.RELEASE",
+                    "4.3.28.RELEASE",
+                    "4.3.29.RELEASE",
+                    "4.3.3.RELEASE",
+                    "4.3.30.RELEASE",
+                    "4.3.4.RELEASE",
+                    "4.3.5.RELEASE",
+                    "4.3.6.RELEASE",
+                    "4.3.7.RELEASE",
+                    "4.3.8.RELEASE",
+                    "4.3.9.RELEASE",
+                    "5.0.0.RELEASE",
+                    "5.0.1.RELEASE",
+                    "5.0.10.RELEASE",
+                    "5.0.11.RELEASE",
+                    "5.0.12.RELEASE",
+                    "5.0.13.RELEASE",
+                    "5.0.14.RELEASE",
+                    "5.0.15.RELEASE",
+                    "5.0.16.RELEASE",
+                    "5.0.17.RELEASE",
+                    "5.0.18.RELEASE",
+                    "5.0.19.RELEASE",
+                    "5.0.2.RELEASE",
+                    "5.0.20.RELEASE",
+                    "5.0.3.RELEASE",
+                    "5.0.4.RELEASE",
+                    "5.0.5.RELEASE",
+                    "5.0.6.RELEASE",
+                    "5.0.7.RELEASE",
+                    "5.0.8.RELEASE",
+                    "5.0.9.RELEASE",
+                    "5.1.0.RELEASE",
+                    "5.1.1.RELEASE",
+                    "5.1.10.RELEASE",
+                    "5.1.11.RELEASE",
+                    "5.1.12.RELEASE",
+                    "5.1.13.RELEASE",
+                    "5.1.14.RELEASE",
+                    "5.1.15.RELEASE",
+                    "5.1.16.RELEASE",
+                    "5.1.17.RELEASE",
+                    "5.1.18.RELEASE",
+                    "5.1.19.RELEASE",
+                    "5.1.2.RELEASE",
+                    "5.1.20.RELEASE",
+                    "5.1.3.RELEASE",
+                    "5.1.4.RELEASE",
+                    "5.1.5.RELEASE",
+                    "5.1.6.RELEASE",
+                    "5.1.7.RELEASE",
+                    "5.1.8.RELEASE",
+                    "5.1.9.RELEASE",
+                    "5.2.0.RELEASE",
+                    "5.2.1.RELEASE",
+                    "5.2.10.RELEASE",
+                    "5.2.11.RELEASE",
+                    "5.2.12.RELEASE",
+                    "5.2.13.RELEASE",
+                    "5.2.14.RELEASE",
+                    "5.2.15.RELEASE",
+                    "5.2.16.RELEASE",
+                    "5.2.17.RELEASE",
+                    "5.2.18.RELEASE",
+                    "5.2.19.RELEASE",
+                    "5.2.2.RELEASE",
+                    "5.2.20.RELEASE",
+                    "5.2.21.RELEASE",
+                    "5.2.22.RELEASE",
+                    "5.2.23.RELEASE",
+                    "5.2.24.RELEASE",
+                    "5.2.25.RELEASE",
+                    "5.2.3.RELEASE",
+                    "5.2.4.RELEASE",
+                    "5.2.5.RELEASE",
+                    "5.2.6.RELEASE",
+                    "5.2.7.RELEASE",
+                    "5.2.8.RELEASE",
+                    "5.2.9.RELEASE",
+                    "5.3.0",
+                    "5.3.1",
+                    "5.3.10",
+                    "5.3.11",
+                    "5.3.12",
+                    "5.3.13",
+                    "5.3.14",
+                    "5.3.15",
+                    "5.3.16",
+                    "5.3.17",
+                    "5.3.18",
+                    "5.3.19",
+                    "5.3.2",
+                    "5.3.20",
+                    "5.3.21",
+                    "5.3.22",
+                    "5.3.23",
+                    "5.3.24",
+                    "5.3.25",
+                    "5.3.26",
+                    "5.3.27",
+                    "5.3.28",
+                    "5.3.29",
+                    "5.3.3",
+                    "5.3.30",
+                    "5.3.31",
+                    "5.3.32",
+                    "5.3.33",
+                    "5.3.34",
+                    "5.3.35",
+                    "5.3.36",
+                    "5.3.37",
+                    "5.3.38",
+                    "5.3.39",
+                    "5.3.4",
+                    "5.3.5",
+                    "5.3.6",
+                    "5.3.7",
+                    "5.3.8",
+                    "5.3.9"
+                  ]
+                },
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/10/GHSA-4gc7-5j7h-4qph/GHSA-4gc7-5j7h-4qph.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-web",
+                    "purl": "pkg:maven/org.springframework/spring-web"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "0"
+                        },
+                        {
+                          "last_affected": "5.3.40"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "1.0",
+                    "1.0-rc1",
+                    "1.0.1",
+                    "1.1",
+                    "1.1-rc1",
+                    "1.1-rc2",
+                    "1.1.1",
+                    "1.1.2",
+                    "1.1.3",
+                    "1.1.4",
+                    "1.1.5",
+                    "1.2",
+                    "1.2-rc1",
+                    "1.2-rc2",
+                    "1.2.1",
+                    "1.2.2",
+                    "1.2.3",
+                    "1.2.4",
+                    "1.2.5",
+                    "1.2.6",
+                    "1.2.7",
+                    "1.2.8",
+                    "1.2.9",
+                    "2.0",
+                    "2.0-m1",
+                    "2.0-m2",
+                    "2.0-m3",
+                    "2.0-m4",
+                    "2.0-m5",
+                    "2.0-rc1",
+                    "2.0-rc2",
+                    "2.0.1",
+                    "2.0.2",
+                    "2.0.3",
+                    "2.0.4",
+                    "2.0.5",
+                    "2.0.6",
+                    "2.0.7",
+                    "2.0.8",
+                    "2.5",
+                    "2.5.1",
+                    "2.5.2",
+                    "2.5.3",
+                    "2.5.4",
+                    "2.5.5",
+                    "2.5.6",
+                    "2.5.6.SEC01",
+                    "2.5.6.SEC02",
+                    "2.5.6.SEC03",
+                    "3.0.0.RELEASE",
+                    "3.0.1.RELEASE",
+                    "3.0.2.RELEASE",
+                    "3.0.3.RELEASE",
+                    "3.0.4.RELEASE",
+                    "3.0.5.RELEASE",
+                    "3.0.6.RELEASE",
+                    "3.0.7.RELEASE",
+                    "3.1.0.RELEASE",
+                    "3.1.1.RELEASE",
+                    "3.1.2.RELEASE",
+                    "3.1.3.RELEASE",
+                    "3.1.4.RELEASE",
+                    "3.2.0.RELEASE",
+                    "3.2.1.RELEASE",
+                    "3.2.10.RELEASE",
+                    "3.2.11.RELEASE",
+                    "3.2.12.RELEASE",
+                    "3.2.13.RELEASE",
+                    "3.2.14.RELEASE",
+                    "3.2.15.RELEASE",
+                    "3.2.16.RELEASE",
+                    "3.2.17.RELEASE",
+                    "3.2.18.RELEASE",
+                    "3.2.2.RELEASE",
+                    "3.2.3.RELEASE",
+                    "3.2.4.RELEASE",
+                    "3.2.5.RELEASE",
+                    "3.2.6.RELEASE",
+                    "3.2.7.RELEASE",
+                    "3.2.8.RELEASE",
+                    "3.2.9.RELEASE",
+                    "4.0.0.RELEASE",
+                    "4.0.1.RELEASE",
+                    "4.0.2.RELEASE",
+                    "4.0.3.RELEASE",
+                    "4.0.4.RELEASE",
+                    "4.0.5.RELEASE",
+                    "4.0.6.RELEASE",
+                    "4.0.7.RELEASE",
+                    "4.0.8.RELEASE",
+                    "4.0.9.RELEASE",
+                    "4.1.0.RELEASE",
+                    "4.1.1.RELEASE",
+                    "4.1.2.RELEASE",
+                    "4.1.3.RELEASE",
+                    "4.1.4.RELEASE",
+                    "4.1.5.RELEASE",
+                    "4.1.6.RELEASE",
+                    "4.1.7.RELEASE",
+                    "4.1.8.RELEASE",
+                    "4.1.9.RELEASE",
+                    "4.2.0.RELEASE",
+                    "4.2.1.RELEASE",
+                    "4.2.2.RELEASE",
+                    "4.2.3.RELEASE",
+                    "4.2.4.RELEASE",
+                    "4.2.5.RELEASE",
+                    "4.2.6.RELEASE",
+                    "4.2.7.RELEASE",
+                    "4.2.8.RELEASE",
+                    "4.2.9.RELEASE",
+                    "4.3.0.RELEASE",
+                    "4.3.1.RELEASE",
+                    "4.3.10.RELEASE",
+                    "4.3.11.RELEASE",
+                    "4.3.12.RELEASE",
+                    "4.3.13.RELEASE",
+                    "4.3.14.RELEASE",
+                    "4.3.15.RELEASE",
+                    "4.3.16.RELEASE",
+                    "4.3.17.RELEASE",
+                    "4.3.18.RELEASE",
+                    "4.3.19.RELEASE",
+                    "4.3.2.RELEASE",
+                    "4.3.20.RELEASE",
+                    "4.3.21.RELEASE",
+                    "4.3.22.RELEASE",
+                    "4.3.23.RELEASE",
+                    "4.3.24.RELEASE",
+                    "4.3.25.RELEASE",
+                    "4.3.26.RELEASE",
+                    "4.3.27.RELEASE",
+                    "4.3.28.RELEASE",
+                    "4.3.29.RELEASE",
+                    "4.3.3.RELEASE",
+                    "4.3.30.RELEASE",
+                    "4.3.4.RELEASE",
+                    "4.3.5.RELEASE",
+                    "4.3.6.RELEASE",
+                    "4.3.7.RELEASE",
+                    "4.3.8.RELEASE",
+                    "4.3.9.RELEASE",
+                    "5.0.0.RELEASE",
+                    "5.0.1.RELEASE",
+                    "5.0.10.RELEASE",
+                    "5.0.11.RELEASE",
+                    "5.0.12.RELEASE",
+                    "5.0.13.RELEASE",
+                    "5.0.14.RELEASE",
+                    "5.0.15.RELEASE",
+                    "5.0.16.RELEASE",
+                    "5.0.17.RELEASE",
+                    "5.0.18.RELEASE",
+                    "5.0.19.RELEASE",
+                    "5.0.2.RELEASE",
+                    "5.0.20.RELEASE",
+                    "5.0.3.RELEASE",
+                    "5.0.4.RELEASE",
+                    "5.0.5.RELEASE",
+                    "5.0.6.RELEASE",
+                    "5.0.7.RELEASE",
+                    "5.0.8.RELEASE",
+                    "5.0.9.RELEASE",
+                    "5.1.0.RELEASE",
+                    "5.1.1.RELEASE",
+                    "5.1.10.RELEASE",
+                    "5.1.11.RELEASE",
+                    "5.1.12.RELEASE",
+                    "5.1.13.RELEASE",
+                    "5.1.14.RELEASE",
+                    "5.1.15.RELEASE",
+                    "5.1.16.RELEASE",
+                    "5.1.17.RELEASE",
+                    "5.1.18.RELEASE",
+                    "5.1.19.RELEASE",
+                    "5.1.2.RELEASE",
+                    "5.1.20.RELEASE",
+                    "5.1.3.RELEASE",
+                    "5.1.4.RELEASE",
+                    "5.1.5.RELEASE",
+                    "5.1.6.RELEASE",
+                    "5.1.7.RELEASE",
+                    "5.1.8.RELEASE",
+                    "5.1.9.RELEASE",
+                    "5.2.0.RELEASE",
+                    "5.2.1.RELEASE",
+                    "5.2.10.RELEASE",
+                    "5.2.11.RELEASE",
+                    "5.2.12.RELEASE",
+                    "5.2.13.RELEASE",
+                    "5.2.14.RELEASE",
+                    "5.2.15.RELEASE",
+                    "5.2.16.RELEASE",
+                    "5.2.17.RELEASE",
+                    "5.2.18.RELEASE",
+                    "5.2.19.RELEASE",
+                    "5.2.2.RELEASE",
+                    "5.2.20.RELEASE",
+                    "5.2.21.RELEASE",
+                    "5.2.22.RELEASE",
+                    "5.2.23.RELEASE",
+                    "5.2.24.RELEASE",
+                    "5.2.25.RELEASE",
+                    "5.2.3.RELEASE",
+                    "5.2.4.RELEASE",
+                    "5.2.5.RELEASE",
+                    "5.2.6.RELEASE",
+                    "5.2.7.RELEASE",
+                    "5.2.8.RELEASE",
+                    "5.2.9.RELEASE",
+                    "5.3.0",
+                    "5.3.1",
+                    "5.3.10",
+                    "5.3.11",
+                    "5.3.12",
+                    "5.3.13",
+                    "5.3.14",
+                    "5.3.15",
+                    "5.3.16",
+                    "5.3.17",
+                    "5.3.18",
+                    "5.3.19",
+                    "5.3.2",
+                    "5.3.20",
+                    "5.3.21",
+                    "5.3.22",
+                    "5.3.23",
+                    "5.3.24",
+                    "5.3.25",
+                    "5.3.26",
+                    "5.3.27",
+                    "5.3.28",
+                    "5.3.29",
+                    "5.3.3",
+                    "5.3.30",
+                    "5.3.31",
+                    "5.3.32",
+                    "5.3.33",
+                    "5.3.34",
+                    "5.3.35",
+                    "5.3.36",
+                    "5.3.37",
+                    "5.3.38",
+                    "5.3.39",
+                    "5.3.4",
+                    "5.3.5",
+                    "5.3.6",
+                    "5.3.7",
+                    "5.3.8",
+                    "5.3.9"
+                  ]
+                }
+              ],
+              "aliases": [
+                "CVE-2024-38820"
+              ],
+              "database_specific": {
+                "cwe_ids": [
+                  "CWE-178"
+                ],
+                "github_reviewed": true,
+                "github_reviewed_at": "2024-10-18T20:19:18Z",
+                "nvd_published_at": "2024-10-18T06:15:03Z",
+                "severity": "MODERATE"
+              },
+              "details": "The fix for CVE-2022-22968 made disallowedFields patterns in DataBinder case insensitive. However, String.toLowerCase() has some Locale dependent exceptions that could potentially result in fields not protected as expected.",
+              "id": "GHSA-4gc7-5j7h-4qph",
+              "modified": "2026-09-10T03:50:19.586027622Z",
+              "published": "2024-10-18T06:30:32Z",
+              "references": [
+                {
+                  "type": "ADVISORY",
+                  "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-38820"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/commit/23656aebc6c7d0f9faff1080981eb4d55eff296c"
+                },
+                {
+                  "type": "PACKAGE",
+                  "url": "https://github.com/spring-projects/spring-framework"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/commits/v6.2.0-RC2"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://security.netapp.com/advisory/ntap-20241129-0003"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://spring.io/security/cve-2024-38820"
+                }
+              ],
+              "schema_version": "1.9.0",
+              "severity": [
+                {
+                  "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N",
+                  "type": "CVSS_V3"
+                }
+              ],
+              "summary": "Spring Framework DataBinder Case Sensitive Match Exception"
+            },
+            {
+              "affected": [
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2022/05/GHSA-4wrc-f8pq-fpqp/GHSA-4wrc-f8pq-fpqp.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-web",
+                    "purl": "pkg:maven/org.springframework/spring-web"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "0"
+                        },
+                        {
+                          "fixed": "6.0.0"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "1.0",
+                    "1.0-rc1",
+                    "1.0.1",
+                    "1.1",
+                    "1.1-rc1",
+                    "1.1-rc2",
+                    "1.1.1",
+                    "1.1.2",
+                    "1.1.3",
+                    "1.1.4",
+                    "1.1.5",
+                    "1.2",
+                    "1.2-rc1",
+                    "1.2-rc2",
+                    "1.2.1",
+                    "1.2.2",
+                    "1.2.3",
+                    "1.2.4",
+                    "1.2.5",
+                    "1.2.6",
+                    "1.2.7",
+                    "1.2.8",
+                    "1.2.9",
+                    "2.0",
+                    "2.0-m1",
+                    "2.0-m2",
+                    "2.0-m3",
+                    "2.0-m4",
+                    "2.0-m5",
+                    "2.0-rc1",
+                    "2.0-rc2",
+                    "2.0.1",
+                    "2.0.2",
+                    "2.0.3",
+                    "2.0.4",
+                    "2.0.5",
+                    "2.0.6",
+                    "2.0.7",
+                    "2.0.8",
+                    "2.5",
+                    "2.5.1",
+                    "2.5.2",
+                    "2.5.3",
+                    "2.5.4",
+                    "2.5.5",
+                    "2.5.6",
+                    "2.5.6.SEC01",
+                    "2.5.6.SEC02",
+                    "2.5.6.SEC03",
+                    "3.0.0.RELEASE",
+                    "3.0.1.RELEASE",
+                    "3.0.2.RELEASE",
+                    "3.0.3.RELEASE",
+                    "3.0.4.RELEASE",
+                    "3.0.5.RELEASE",
+                    "3.0.6.RELEASE",
+                    "3.0.7.RELEASE",
+                    "3.1.0.RELEASE",
+                    "3.1.1.RELEASE",
+                    "3.1.2.RELEASE",
+                    "3.1.3.RELEASE",
+                    "3.1.4.RELEASE",
+                    "3.2.0.RELEASE",
+                    "3.2.1.RELEASE",
+                    "3.2.10.RELEASE",
+                    "3.2.11.RELEASE",
+                    "3.2.12.RELEASE",
+                    "3.2.13.RELEASE",
+                    "3.2.14.RELEASE",
+                    "3.2.15.RELEASE",
+                    "3.2.16.RELEASE",
+                    "3.2.17.RELEASE",
+                    "3.2.18.RELEASE",
+                    "3.2.2.RELEASE",
+                    "3.2.3.RELEASE",
+                    "3.2.4.RELEASE",
+                    "3.2.5.RELEASE",
+                    "3.2.6.RELEASE",
+                    "3.2.7.RELEASE",
+                    "3.2.8.RELEASE",
+                    "3.2.9.RELEASE",
+                    "4.0.0.RELEASE",
+                    "4.0.1.RELEASE",
+                    "4.0.2.RELEASE",
+                    "4.0.3.RELEASE",
+                    "4.0.4.RELEASE",
+                    "4.0.5.RELEASE",
+                    "4.0.6.RELEASE",
+                    "4.0.7.RELEASE",
+                    "4.0.8.RELEASE",
+                    "4.0.9.RELEASE",
+                    "4.1.0.RELEASE",
+                    "4.1.1.RELEASE",
+                    "4.1.2.RELEASE",
+                    "4.1.3.RELEASE",
+                    "4.1.4.RELEASE",
+                    "4.1.5.RELEASE",
+                    "4.1.6.RELEASE",
+                    "4.1.7.RELEASE",
+                    "4.1.8.RELEASE",
+                    "4.1.9.RELEASE",
+                    "4.2.0.RELEASE",
+                    "4.2.1.RELEASE",
+                    "4.2.2.RELEASE",
+                    "4.2.3.RELEASE",
+                    "4.2.4.RELEASE",
+                    "4.2.5.RELEASE",
+                    "4.2.6.RELEASE",
+                    "4.2.7.RELEASE",
+                    "4.2.8.RELEASE",
+                    "4.2.9.RELEASE",
+                    "4.3.0.RELEASE",
+                    "4.3.1.RELEASE",
+                    "4.3.10.RELEASE",
+                    "4.3.11.RELEASE",
+                    "4.3.12.RELEASE",
+                    "4.3.13.RELEASE",
+                    "4.3.14.RELEASE",
+                    "4.3.15.RELEASE",
+                    "4.3.16.RELEASE",
+                    "4.3.17.RELEASE",
+                    "4.3.18.RELEASE",
+                    "4.3.19.RELEASE",
+                    "4.3.2.RELEASE",
+                    "4.3.20.RELEASE",
+                    "4.3.21.RELEASE",
+                    "4.3.22.RELEASE",
+                    "4.3.23.RELEASE",
+                    "4.3.24.RELEASE",
+                    "4.3.25.RELEASE",
+                    "4.3.26.RELEASE",
+                    "4.3.27.RELEASE",
+                    "4.3.28.RELEASE",
+                    "4.3.29.RELEASE",
+                    "4.3.3.RELEASE",
+                    "4.3.30.RELEASE",
+                    "4.3.4.RELEASE",
+                    "4.3.5.RELEASE",
+                    "4.3.6.RELEASE",
+                    "4.3.7.RELEASE",
+                    "4.3.8.RELEASE",
+                    "4.3.9.RELEASE",
+                    "5.0.0.RELEASE",
+                    "5.0.1.RELEASE",
+                    "5.0.10.RELEASE",
+                    "5.0.11.RELEASE",
+                    "5.0.12.RELEASE",
+                    "5.0.13.RELEASE",
+                    "5.0.14.RELEASE",
+                    "5.0.15.RELEASE",
+                    "5.0.16.RELEASE",
+                    "5.0.17.RELEASE",
+                    "5.0.18.RELEASE",
+                    "5.0.19.RELEASE",
+                    "5.0.2.RELEASE",
+                    "5.0.20.RELEASE",
+                    "5.0.3.RELEASE",
+                    "5.0.4.RELEASE",
+                    "5.0.5.RELEASE",
+                    "5.0.6.RELEASE",
+                    "5.0.7.RELEASE",
+                    "5.0.8.RELEASE",
+                    "5.0.9.RELEASE",
+                    "5.1.0.RELEASE",
+                    "5.1.1.RELEASE",
+                    "5.1.10.RELEASE",
+                    "5.1.11.RELEASE",
+                    "5.1.12.RELEASE",
+                    "5.1.13.RELEASE",
+                    "5.1.14.RELEASE",
+                    "5.1.15.RELEASE",
+                    "5.1.16.RELEASE",
+                    "5.1.17.RELEASE",
+                    "5.1.18.RELEASE",
+                    "5.1.19.RELEASE",
+                    "5.1.2.RELEASE",
+                    "5.1.20.RELEASE",
+                    "5.1.3.RELEASE",
+                    "5.1.4.RELEASE",
+                    "5.1.5.RELEASE",
+                    "5.1.6.RELEASE",
+                    "5.1.7.RELEASE",
+                    "5.1.8.RELEASE",
+                    "5.1.9.RELEASE",
+                    "5.2.0.RELEASE",
+                    "5.2.1.RELEASE",
+                    "5.2.10.RELEASE",
+                    "5.2.11.RELEASE",
+                    "5.2.12.RELEASE",
+                    "5.2.13.RELEASE",
+                    "5.2.14.RELEASE",
+                    "5.2.15.RELEASE",
+                    "5.2.16.RELEASE",
+                    "5.2.17.RELEASE",
+                    "5.2.18.RELEASE",
+                    "5.2.19.RELEASE",
+                    "5.2.2.RELEASE",
+                    "5.2.20.RELEASE",
+                    "5.2.21.RELEASE",
+                    "5.2.22.RELEASE",
+                    "5.2.23.RELEASE",
+                    "5.2.24.RELEASE",
+                    "5.2.25.RELEASE",
+                    "5.2.3.RELEASE",
+                    "5.2.4.RELEASE",
+                    "5.2.5.RELEASE",
+                    "5.2.6.RELEASE",
+                    "5.2.7.RELEASE",
+                    "5.2.8.RELEASE",
+                    "5.2.9.RELEASE",
+                    "5.3.0",
+                    "5.3.1",
+                    "5.3.10",
+                    "5.3.11",
+                    "5.3.12",
+                    "5.3.13",
+                    "5.3.14",
+                    "5.3.15",
+                    "5.3.16",
+                    "5.3.17",
+                    "5.3.18",
+                    "5.3.19",
+                    "5.3.2",
+                    "5.3.20",
+                    "5.3.21",
+                    "5.3.22",
+                    "5.3.23",
+                    "5.3.24",
+                    "5.3.25",
+                    "5.3.26",
+                    "5.3.27",
+                    "5.3.28",
+                    "5.3.29",
+                    "5.3.3",
+                    "5.3.30",
+                    "5.3.31",
+                    "5.3.32",
+                    "5.3.33",
+                    "5.3.34",
+                    "5.3.35",
+                    "5.3.36",
+                    "5.3.37",
+                    "5.3.38",
+                    "5.3.39",
+                    "5.3.4",
+                    "5.3.5",
+                    "5.3.6",
+                    "5.3.7",
+                    "5.3.8",
+                    "5.3.9"
+                  ]
+                }
+              ],
+              "aliases": [
+                "CVE-2016-1000027"
+              ],
+              "database_specific": {
+                "cwe_ids": [
+                  "CWE-502"
+                ],
+                "github_reviewed": true,
+                "github_reviewed_at": "2022-11-14T19:52:40Z",
+                "nvd_published_at": "2020-01-02T23:15:00Z",
+                "severity": "CRITICAL"
+              },
+              "details": "Pivotal Spring Framework before 6.0.0 suffers from a potential remote code execution (RCE) issue if used for Java deserialization of untrusted data. Depending on how the library is implemented within a product, this issue may or not occur, and authentication may be required.\n\nMaintainers recommend investigating alternative components or a potential mitigating control. Version 4.2.6 and 3.2.17 contain [enhanced documentation](https://github.com/spring-projects/spring-framework/commit/5cbe90b2cd91b866a5a9586e460f311860e11cfa) advising users to take precautions against unsafe Java deserialization, version 5.3.0 [deprecate the impacted classes](https://github.com/spring-projects/spring-framework/issues/25379) and version 6.0.0 [removed it entirely](https://github.com/spring-projects/spring-framework/issues/27422).",
+              "id": "GHSA-4wrc-f8pq-fpqp",
+              "modified": "2026-09-10T03:49:19.715346399Z",
+              "published": "2022-05-24T17:05:30Z",
+              "references": [
+                {
+                  "type": "ADVISORY",
+                  "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-1000027"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/issues/21680"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/issues/24434"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/issues/24434#issuecomment-1231625331"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/issues/24434#issuecomment-579669626"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/issues/24434#issuecomment-582313417"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/issues/24434#issuecomment-744519525"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/commit/2b051b8b321768a4cfef83077db65c6328ffd60f"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/commit/5cbe90b2cd91b866a5a9586e460f311860e11cfa"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://www.tenable.com/security/research/tra-2016-20"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://support.contrastsecurity.com/hc/en-us/articles/4402400830612-Spring-web-Java-Deserialization-CVE-2016-1000027"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://spring.io/blog/2022/05/11/spring-framework-5-3-20-and-5-2-22-available-now"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://security.netapp.com/advisory/ntap-20230420-0009"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://security-tracker.debian.org/tracker/CVE-2016-1000027"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://jira.spring.io/browse/SPR-17143?redirect=false"
+                },
+                {
+                  "type": "PACKAGE",
+                  "url": "https://github.com/spring-projects/spring-framework"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://bugzilla.redhat.com/show_bug.cgi?id=CVE-2016-1000027"
+                }
+              ],
+              "schema_version": "1.9.0",
+              "severity": [
+                {
+                  "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+                  "type": "CVSS_V3"
+                }
+              ],
+              "summary": "Pivotal Spring Framework contains unsafe Java deserialization methods"
+            },
+            {
+              "affected": [
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/02/GHSA-ccgv-vj62-xf9h/GHSA-ccgv-vj62-xf9h.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-web",
+                    "purl": "pkg:maven/org.springframework/spring-web"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "6.1.0"
+                        },
+                        {
+                          "fixed": "6.1.4"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "6.1.0",
+                    "6.1.1",
+                    "6.1.2",
+                    "6.1.3"
+                  ]
+                },
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/02/GHSA-ccgv-vj62-xf9h/GHSA-ccgv-vj62-xf9h.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-web",
+                    "purl": "pkg:maven/org.springframework/spring-web"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "6.0.0"
+                        },
+                        {
+                          "fixed": "6.0.17"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "6.0.0",
+                    "6.0.1",
+                    "6.0.10",
+                    "6.0.11",
+                    "6.0.12",
+                    "6.0.13",
+                    "6.0.14",
+                    "6.0.15",
+                    "6.0.16",
+                    "6.0.2",
+                    "6.0.3",
+                    "6.0.4",
+                    "6.0.5",
+                    "6.0.6",
+                    "6.0.7",
+                    "6.0.8",
+                    "6.0.9"
+                  ]
+                },
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/02/GHSA-ccgv-vj62-xf9h/GHSA-ccgv-vj62-xf9h.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-web",
+                    "purl": "pkg:maven/org.springframework/spring-web"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "5.3.0"
+                        },
+                        {
+                          "fixed": "5.3.32"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "5.3.0",
+                    "5.3.1",
+                    "5.3.10",
+                    "5.3.11",
+                    "5.3.12",
+                    "5.3.13",
+                    "5.3.14",
+                    "5.3.15",
+                    "5.3.16",
+                    "5.3.17",
+                    "5.3.18",
+                    "5.3.19",
+                    "5.3.2",
+                    "5.3.20",
+                    "5.3.21",
+                    "5.3.22",
+                    "5.3.23",
+                    "5.3.24",
+                    "5.3.25",
+                    "5.3.26",
+                    "5.3.27",
+                    "5.3.28",
+                    "5.3.29",
+                    "5.3.3",
+                    "5.3.30",
+                    "5.3.31",
+                    "5.3.4",
+                    "5.3.5",
+                    "5.3.6",
+                    "5.3.7",
+                    "5.3.8",
+                    "5.3.9"
+                  ]
+                },
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/02/GHSA-ccgv-vj62-xf9h/GHSA-ccgv-vj62-xf9h.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-web",
+                    "purl": "pkg:maven/org.springframework/spring-web"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "0"
+                        },
+                        {
+                          "last_affected": "5.2.25.RELEASE"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "1.0",
+                    "1.0-rc1",
+                    "1.0.1",
+                    "1.1",
+                    "1.1-rc1",
+                    "1.1-rc2",
+                    "1.1.1",
+                    "1.1.2",
+                    "1.1.3",
+                    "1.1.4",
+                    "1.1.5",
+                    "1.2",
+                    "1.2-rc1",
+                    "1.2-rc2",
+                    "1.2.1",
+                    "1.2.2",
+                    "1.2.3",
+                    "1.2.4",
+                    "1.2.5",
+                    "1.2.6",
+                    "1.2.7",
+                    "1.2.8",
+                    "1.2.9",
+                    "2.0",
+                    "2.0-m1",
+                    "2.0-m2",
+                    "2.0-m3",
+                    "2.0-m4",
+                    "2.0-m5",
+                    "2.0-rc1",
+                    "2.0-rc2",
+                    "2.0.1",
+                    "2.0.2",
+                    "2.0.3",
+                    "2.0.4",
+                    "2.0.5",
+                    "2.0.6",
+                    "2.0.7",
+                    "2.0.8",
+                    "2.5",
+                    "2.5.1",
+                    "2.5.2",
+                    "2.5.3",
+                    "2.5.4",
+                    "2.5.5",
+                    "2.5.6",
+                    "2.5.6.SEC01",
+                    "2.5.6.SEC02",
+                    "2.5.6.SEC03",
+                    "3.0.0.RELEASE",
+                    "3.0.1.RELEASE",
+                    "3.0.2.RELEASE",
+                    "3.0.3.RELEASE",
+                    "3.0.4.RELEASE",
+                    "3.0.5.RELEASE",
+                    "3.0.6.RELEASE",
+                    "3.0.7.RELEASE",
+                    "3.1.0.RELEASE",
+                    "3.1.1.RELEASE",
+                    "3.1.2.RELEASE",
+                    "3.1.3.RELEASE",
+                    "3.1.4.RELEASE",
+                    "3.2.0.RELEASE",
+                    "3.2.1.RELEASE",
+                    "3.2.10.RELEASE",
+                    "3.2.11.RELEASE",
+                    "3.2.12.RELEASE",
+                    "3.2.13.RELEASE",
+                    "3.2.14.RELEASE",
+                    "3.2.15.RELEASE",
+                    "3.2.16.RELEASE",
+                    "3.2.17.RELEASE",
+                    "3.2.18.RELEASE",
+                    "3.2.2.RELEASE",
+                    "3.2.3.RELEASE",
+                    "3.2.4.RELEASE",
+                    "3.2.5.RELEASE",
+                    "3.2.6.RELEASE",
+                    "3.2.7.RELEASE",
+                    "3.2.8.RELEASE",
+                    "3.2.9.RELEASE",
+                    "4.0.0.RELEASE",
+                    "4.0.1.RELEASE",
+                    "4.0.2.RELEASE",
+                    "4.0.3.RELEASE",
+                    "4.0.4.RELEASE",
+                    "4.0.5.RELEASE",
+                    "4.0.6.RELEASE",
+                    "4.0.7.RELEASE",
+                    "4.0.8.RELEASE",
+                    "4.0.9.RELEASE",
+                    "4.1.0.RELEASE",
+                    "4.1.1.RELEASE",
+                    "4.1.2.RELEASE",
+                    "4.1.3.RELEASE",
+                    "4.1.4.RELEASE",
+                    "4.1.5.RELEASE",
+                    "4.1.6.RELEASE",
+                    "4.1.7.RELEASE",
+                    "4.1.8.RELEASE",
+                    "4.1.9.RELEASE",
+                    "4.2.0.RELEASE",
+                    "4.2.1.RELEASE",
+                    "4.2.2.RELEASE",
+                    "4.2.3.RELEASE",
+                    "4.2.4.RELEASE",
+                    "4.2.5.RELEASE",
+                    "4.2.6.RELEASE",
+                    "4.2.7.RELEASE",
+                    "4.2.8.RELEASE",
+                    "4.2.9.RELEASE",
+                    "4.3.0.RELEASE",
+                    "4.3.1.RELEASE",
+                    "4.3.10.RELEASE",
+                    "4.3.11.RELEASE",
+                    "4.3.12.RELEASE",
+                    "4.3.13.RELEASE",
+                    "4.3.14.RELEASE",
+                    "4.3.15.RELEASE",
+                    "4.3.16.RELEASE",
+                    "4.3.17.RELEASE",
+                    "4.3.18.RELEASE",
+                    "4.3.19.RELEASE",
+                    "4.3.2.RELEASE",
+                    "4.3.20.RELEASE",
+                    "4.3.21.RELEASE",
+                    "4.3.22.RELEASE",
+                    "4.3.23.RELEASE",
+                    "4.3.24.RELEASE",
+                    "4.3.25.RELEASE",
+                    "4.3.26.RELEASE",
+                    "4.3.27.RELEASE",
+                    "4.3.28.RELEASE",
+                    "4.3.29.RELEASE",
+                    "4.3.3.RELEASE",
+                    "4.3.30.RELEASE",
+                    "4.3.4.RELEASE",
+                    "4.3.5.RELEASE",
+                    "4.3.6.RELEASE",
+                    "4.3.7.RELEASE",
+                    "4.3.8.RELEASE",
+                    "4.3.9.RELEASE",
+                    "5.0.0.RELEASE",
+                    "5.0.1.RELEASE",
+                    "5.0.10.RELEASE",
+                    "5.0.11.RELEASE",
+                    "5.0.12.RELEASE",
+                    "5.0.13.RELEASE",
+                    "5.0.14.RELEASE",
+                    "5.0.15.RELEASE",
+                    "5.0.16.RELEASE",
+                    "5.0.17.RELEASE",
+                    "5.0.18.RELEASE",
+                    "5.0.19.RELEASE",
+                    "5.0.2.RELEASE",
+                    "5.0.20.RELEASE",
+                    "5.0.3.RELEASE",
+                    "5.0.4.RELEASE",
+                    "5.0.5.RELEASE",
+                    "5.0.6.RELEASE",
+                    "5.0.7.RELEASE",
+                    "5.0.8.RELEASE",
+                    "5.0.9.RELEASE",
+                    "5.1.0.RELEASE",
+                    "5.1.1.RELEASE",
+                    "5.1.10.RELEASE",
+                    "5.1.11.RELEASE",
+                    "5.1.12.RELEASE",
+                    "5.1.13.RELEASE",
+                    "5.1.14.RELEASE",
+                    "5.1.15.RELEASE",
+                    "5.1.16.RELEASE",
+                    "5.1.17.RELEASE",
+                    "5.1.18.RELEASE",
+                    "5.1.19.RELEASE",
+                    "5.1.2.RELEASE",
+                    "5.1.20.RELEASE",
+                    "5.1.3.RELEASE",
+                    "5.1.4.RELEASE",
+                    "5.1.5.RELEASE",
+                    "5.1.6.RELEASE",
+                    "5.1.7.RELEASE",
+                    "5.1.8.RELEASE",
+                    "5.1.9.RELEASE",
+                    "5.2.0.RELEASE",
+                    "5.2.1.RELEASE",
+                    "5.2.10.RELEASE",
+                    "5.2.11.RELEASE",
+                    "5.2.12.RELEASE",
+                    "5.2.13.RELEASE",
+                    "5.2.14.RELEASE",
+                    "5.2.15.RELEASE",
+                    "5.2.16.RELEASE",
+                    "5.2.17.RELEASE",
+                    "5.2.18.RELEASE",
+                    "5.2.19.RELEASE",
+                    "5.2.2.RELEASE",
+                    "5.2.20.RELEASE",
+                    "5.2.21.RELEASE",
+                    "5.2.22.RELEASE",
+                    "5.2.23.RELEASE",
+                    "5.2.24.RELEASE",
+                    "5.2.25.RELEASE",
+                    "5.2.3.RELEASE",
+                    "5.2.4.RELEASE",
+                    "5.2.5.RELEASE",
+                    "5.2.6.RELEASE",
+                    "5.2.7.RELEASE",
+                    "5.2.8.RELEASE",
+                    "5.2.9.RELEASE"
+                  ]
+                }
+              ],
+              "aliases": [
+                "CVE-2024-22243"
+              ],
+              "database_specific": {
+                "cwe_ids": [
+                  "CWE-601"
+                ],
+                "github_reviewed": true,
+                "github_reviewed_at": "2024-02-23T18:03:48Z",
+                "nvd_published_at": "2024-02-23T05:15:08Z",
+                "severity": "HIGH"
+              },
+              "details": "Applications that use UriComponentsBuilder to parse an externally provided URL (e.g. through a query parameter) AND perform validation checks on the host of the parsed URL may be vulnerable to a  open redirect attack or to a SSRF attack if the URL is used after passing validation checks.",
+              "id": "GHSA-ccgv-vj62-xf9h",
+              "modified": "2026-09-10T03:50:06.331831380Z",
+              "published": "2024-02-23T06:30:31Z",
+              "references": [
+                {
+                  "type": "ADVISORY",
+                  "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-22243"
+                },
+                {
+                  "type": "PACKAGE",
+                  "url": "https://github.com/spring-projects/spring-framework"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/blob/main/spring-web/src/main/java/org/springframework/web/util/UriComponentsBuilder.java"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://security.netapp.com/advisory/ntap-20240524-0001"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://spring.io/security/cve-2024-22243"
+                },
+                {
+                  "type": "WEB",
+                  "url": "http://seclists.org/fulldisclosure/2024/Sep/24"
+                }
+              ],
+              "schema_version": "1.9.0",
+              "severity": [
+                {
+                  "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:N",
+                  "type": "CVSS_V3"
+                }
+              ],
+              "summary": "Spring Web vulnerable to Open Redirect or Server Side Request Forgery"
+            },
+            {
+              "affected": [
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/03/GHSA-hgjh-9rj2-g67j/GHSA-hgjh-9rj2-g67j.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-web",
+                    "purl": "pkg:maven/org.springframework/spring-web"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "6.1.0"
+                        },
+                        {
+                          "fixed": "6.1.5"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "6.1.0",
+                    "6.1.1",
+                    "6.1.2",
+                    "6.1.3",
+                    "6.1.4"
+                  ]
+                },
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/03/GHSA-hgjh-9rj2-g67j/GHSA-hgjh-9rj2-g67j.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-web",
+                    "purl": "pkg:maven/org.springframework/spring-web"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "6.0.0"
+                        },
+                        {
+                          "fixed": "6.0.18"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "6.0.0",
+                    "6.0.1",
+                    "6.0.10",
+                    "6.0.11",
+                    "6.0.12",
+                    "6.0.13",
+                    "6.0.14",
+                    "6.0.15",
+                    "6.0.16",
+                    "6.0.17",
+                    "6.0.2",
+                    "6.0.3",
+                    "6.0.4",
+                    "6.0.5",
+                    "6.0.6",
+                    "6.0.7",
+                    "6.0.8",
+                    "6.0.9"
+                  ]
+                },
+                {
+                  "database_specific": {
+                    "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/03/GHSA-hgjh-9rj2-g67j/GHSA-hgjh-9rj2-g67j.json"
+                  },
+                  "package": {
+                    "ecosystem": "Maven",
+                    "name": "org.springframework:spring-web",
+                    "purl": "pkg:maven/org.springframework/spring-web"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "0"
+                        },
+                        {
+                          "fixed": "5.3.33"
+                        }
+                      ],
+                      "type": "ECOSYSTEM"
+                    }
+                  ],
+                  "versions": [
+                    "1.0",
+                    "1.0-rc1",
+                    "1.0.1",
+                    "1.1",
+                    "1.1-rc1",
+                    "1.1-rc2",
+                    "1.1.1",
+                    "1.1.2",
+                    "1.1.3",
+                    "1.1.4",
+                    "1.1.5",
+                    "1.2",
+                    "1.2-rc1",
+                    "1.2-rc2",
+                    "1.2.1",
+                    "1.2.2",
+                    "1.2.3",
+                    "1.2.4",
+                    "1.2.5",
+                    "1.2.6",
+                    "1.2.7",
+                    "1.2.8",
+                    "1.2.9",
+                    "2.0",
+                    "2.0-m1",
+                    "2.0-m2",
+                    "2.0-m3",
+                    "2.0-m4",
+                    "2.0-m5",
+                    "2.0-rc1",
+                    "2.0-rc2",
+                    "2.0.1",
+                    "2.0.2",
+                    "2.0.3",
+                    "2.0.4",
+                    "2.0.5",
+                    "2.0.6",
+                    "2.0.7",
+                    "2.0.8",
+                    "2.5",
+                    "2.5.1",
+                    "2.5.2",
+                    "2.5.3",
+                    "2.5.4",
+                    "2.5.5",
+                    "2.5.6",
+                    "2.5.6.SEC01",
+                    "2.5.6.SEC02",
+                    "2.5.6.SEC03",
+                    "3.0.0.RELEASE",
+                    "3.0.1.RELEASE",
+                    "3.0.2.RELEASE",
+                    "3.0.3.RELEASE",
+                    "3.0.4.RELEASE",
+                    "3.0.5.RELEASE",
+                    "3.0.6.RELEASE",
+                    "3.0.7.RELEASE",
+                    "3.1.0.RELEASE",
+                    "3.1.1.RELEASE",
+                    "3.1.2.RELEASE",
+                    "3.1.3.RELEASE",
+                    "3.1.4.RELEASE",
+                    "3.2.0.RELEASE",
+                    "3.2.1.RELEASE",
+                    "3.2.10.RELEASE",
+                    "3.2.11.RELEASE",
+                    "3.2.12.RELEASE",
+                    "3.2.13.RELEASE",
+                    "3.2.14.RELEASE",
+                    "3.2.15.RELEASE",
+                    "3.2.16.RELEASE",
+                    "3.2.17.RELEASE",
+                    "3.2.18.RELEASE",
+                    "3.2.2.RELEASE",
+                    "3.2.3.RELEASE",
+                    "3.2.4.RELEASE",
+                    "3.2.5.RELEASE",
+                    "3.2.6.RELEASE",
+                    "3.2.7.RELEASE",
+                    "3.2.8.RELEASE",
+                    "3.2.9.RELEASE",
+                    "4.0.0.RELEASE",
+                    "4.0.1.RELEASE",
+                    "4.0.2.RELEASE",
+                    "4.0.3.RELEASE",
+                    "4.0.4.RELEASE",
+                    "4.0.5.RELEASE",
+                    "4.0.6.RELEASE",
+                    "4.0.7.RELEASE",
+                    "4.0.8.RELEASE",
+                    "4.0.9.RELEASE",
+                    "4.1.0.RELEASE",
+                    "4.1.1.RELEASE",
+                    "4.1.2.RELEASE",
+                    "4.1.3.RELEASE",
+                    "4.1.4.RELEASE",
+                    "4.1.5.RELEASE",
+                    "4.1.6.RELEASE",
+                    "4.1.7.RELEASE",
+                    "4.1.8.RELEASE",
+                    "4.1.9.RELEASE",
+                    "4.2.0.RELEASE",
+                    "4.2.1.RELEASE",
+                    "4.2.2.RELEASE",
+                    "4.2.3.RELEASE",
+                    "4.2.4.RELEASE",
+                    "4.2.5.RELEASE",
+                    "4.2.6.RELEASE",
+                    "4.2.7.RELEASE",
+                    "4.2.8.RELEASE",
+                    "4.2.9.RELEASE",
+                    "4.3.0.RELEASE",
+                    "4.3.1.RELEASE",
+                    "4.3.10.RELEASE",
+                    "4.3.11.RELEASE",
+                    "4.3.12.RELEASE",
+                    "4.3.13.RELEASE",
+                    "4.3.14.RELEASE",
+                    "4.3.15.RELEASE",
+                    "4.3.16.RELEASE",
+                    "4.3.17.RELEASE",
+                    "4.3.18.RELEASE",
+                    "4.3.19.RELEASE",
+                    "4.3.2.RELEASE",
+                    "4.3.20.RELEASE",
+                    "4.3.21.RELEASE",
+                    "4.3.22.RELEASE",
+                    "4.3.23.RELEASE",
+                    "4.3.24.RELEASE",
+                    "4.3.25.RELEASE",
+                    "4.3.26.RELEASE",
+                    "4.3.27.RELEASE",
+                    "4.3.28.RELEASE",
+                    "4.3.29.RELEASE",
+                    "4.3.3.RELEASE",
+                    "4.3.30.RELEASE",
+                    "4.3.4.RELEASE",
+                    "4.3.5.RELEASE",
+                    "4.3.6.RELEASE",
+                    "4.3.7.RELEASE",
+                    "4.3.8.RELEASE",
+                    "4.3.9.RELEASE",
+                    "5.0.0.RELEASE",
+                    "5.0.1.RELEASE",
+                    "5.0.10.RELEASE",
+                    "5.0.11.RELEASE",
+                    "5.0.12.RELEASE",
+                    "5.0.13.RELEASE",
+                    "5.0.14.RELEASE",
+                    "5.0.15.RELEASE",
+                    "5.0.16.RELEASE",
+                    "5.0.17.RELEASE",
+                    "5.0.18.RELEASE",
+                    "5.0.19.RELEASE",
+                    "5.0.2.RELEASE",
+                    "5.0.20.RELEASE",
+                    "5.0.3.RELEASE",
+                    "5.0.4.RELEASE",
+                    "5.0.5.RELEASE",
+                    "5.0.6.RELEASE",
+                    "5.0.7.RELEASE",
+                    "5.0.8.RELEASE",
+                    "5.0.9.RELEASE",
+                    "5.1.0.RELEASE",
+                    "5.1.1.RELEASE",
+                    "5.1.10.RELEASE",
+                    "5.1.11.RELEASE",
+                    "5.1.12.RELEASE",
+                    "5.1.13.RELEASE",
+                    "5.1.14.RELEASE",
+                    "5.1.15.RELEASE",
+                    "5.1.16.RELEASE",
+                    "5.1.17.RELEASE",
+                    "5.1.18.RELEASE",
+                    "5.1.19.RELEASE",
+                    "5.1.2.RELEASE",
+                    "5.1.20.RELEASE",
+                    "5.1.3.RELEASE",
+                    "5.1.4.RELEASE",
+                    "5.1.5.RELEASE",
+                    "5.1.6.RELEASE",
+                    "5.1.7.RELEASE",
+                    "5.1.8.RELEASE",
+                    "5.1.9.RELEASE",
+                    "5.2.0.RELEASE",
+                    "5.2.1.RELEASE",
+                    "5.2.10.RELEASE",
+                    "5.2.11.RELEASE",
+                    "5.2.12.RELEASE",
+                    "5.2.13.RELEASE",
+                    "5.2.14.RELEASE",
+                    "5.2.15.RELEASE",
+                    "5.2.16.RELEASE",
+                    "5.2.17.RELEASE",
+                    "5.2.18.RELEASE",
+                    "5.2.19.RELEASE",
+                    "5.2.2.RELEASE",
+                    "5.2.20.RELEASE",
+                    "5.2.21.RELEASE",
+                    "5.2.22.RELEASE",
+                    "5.2.23.RELEASE",
+                    "5.2.24.RELEASE",
+                    "5.2.25.RELEASE",
+                    "5.2.3.RELEASE",
+                    "5.2.4.RELEASE",
+                    "5.2.5.RELEASE",
+                    "5.2.6.RELEASE",
+                    "5.2.7.RELEASE",
+                    "5.2.8.RELEASE",
+                    "5.2.9.RELEASE",
+                    "5.3.0",
+                    "5.3.1",
+                    "5.3.10",
+                    "5.3.11",
+                    "5.3.12",
+                    "5.3.13",
+                    "5.3.14",
+                    "5.3.15",
+                    "5.3.16",
+                    "5.3.17",
+                    "5.3.18",
+                    "5.3.19",
+                    "5.3.2",
+                    "5.3.20",
+                    "5.3.21",
+                    "5.3.22",
+                    "5.3.23",
+                    "5.3.24",
+                    "5.3.25",
+                    "5.3.26",
+                    "5.3.27",
+                    "5.3.28",
+                    "5.3.29",
+                    "5.3.3",
+                    "5.3.30",
+                    "5.3.31",
+                    "5.3.32",
+                    "5.3.4",
+                    "5.3.5",
+                    "5.3.6",
+                    "5.3.7",
+                    "5.3.8",
+                    "5.3.9"
+                  ]
+                }
+              ],
+              "aliases": [
+                "CVE-2024-22259"
+              ],
+              "database_specific": {
+                "cwe_ids": [
+                  "CWE-601"
+                ],
+                "github_reviewed": true,
+                "github_reviewed_at": "2024-03-18T16:20:30Z",
+                "nvd_published_at": "2024-03-16T05:15:20Z",
+                "severity": "HIGH"
+              },
+              "details": "Applications that use UriComponentsBuilder in Spring Framework to parse an externally provided URL (e.g. through a query parameter) AND perform validation checks on the host of the parsed URL may be vulnerable to a  open redirect https://cwe.mitre.org/data/definitions/601.html  attack or to a SSRF attack if the URL is used after passing validation checks.\n\nThis is the same as  CVE-2024-22243 https://spring.io/security/cve-2024-22243, but with different input.",
+              "id": "GHSA-hgjh-9rj2-g67j",
+              "modified": "2026-09-10T03:50:10.753799391Z",
+              "published": "2024-03-16T06:30:27Z",
+              "references": [
+                {
+                  "type": "ADVISORY",
+                  "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-22259"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/commit/297cbae2990e1413537c55845a7e0ea0ffd9f9bb"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/commit/381f790329a48b74c2a49fc1384dd68ca9153501"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework/commit/f2fd2f12269c6a781c5b2c20b3c24141055a3d68"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://github.com/spring-projects/spring-framework"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://security.netapp.com/advisory/ntap-20240524-0002"
+                },
+                {
+                  "type": "WEB",
+                  "url": "https://spring.io/security/cve-2024-22259"
+                }
+              ],
+              "schema_version": "1.9.0",
+              "severity": [
+                {
+                  "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:N",
+                  "type": "CVSS_V3"
+                }
+              ],
+              "summary": "Spring Framework URL Parsing with Host Validation Vulnerability"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "experimental_config": {
+    "licenses": {
+      "summary": false,
+      "allowlist": null
+    }
+  },
+  "_scanner_diagnostics": "Starting filesystem walk for root: /\nScanned /project/pom.xml file and found 2 packages\nEnd status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 192.931µs elapsed, 192.964µs wall time\nFiltered 1 local/unscannable package/s from the scan.\nWarning: enricher transitivedependency/pomxml may be risky when run on untrusted artifacts. Please ensure you trust the source code and artifacts.\n"
+}

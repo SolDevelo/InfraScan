@@ -1,6 +1,6 @@
 # InfraScan Pipe for Bitbucket Pipelines
 
-Scans Terraform, Kubernetes, Docker and other IaC for cost and security issues and posts the results as a PR comment, a Code Insights report and inline annotations. The cost/security delta against the base branch is computed automatically, with no per-trigger configuration (see [Baseline tracking](#baseline-tracking)).
+Scans Terraform, Kubernetes, Docker, other IaC and Java dependencies for cost and security issues and posts the results as a PR comment, a Code Insights report and inline annotations. The cost/security delta against the base branch is computed automatically, with no per-trigger configuration (see [Baseline tracking](#baseline-tracking)).
 
 Bitbucket runs a `pipe: docker://...` reference without arguments and passes the variables below as environment variables. `entrypoint.sh` detects such a call inside Bitbucket Pipelines and runs `pipe.sh`, which maps the variables onto the equivalent `cli.py` flags.
 
@@ -56,7 +56,7 @@ See [examples/pipelines/bitbucket-pipelines.yml](../examples/pipelines/bitbucket
 | `BITBUCKET_ACCESS_TOKEN` | Needed only for the PR comment; the report and annotations work without it. See [Authentication](#authentication-pr-comment-only) | _(none)_ |
 | `DIRECTORY` | Directory to scan, relative to the repository root | `.` |
 | `EXCLUDE` | Comma-separated paths to leave out, e.g. `docs,tests,examples`. A name without a slash matches at any depth (like `.gitignore`), one with a slash is relative to `DIRECTORY`; `*` and `?` work | _(none)_ |
-| `SCANNER` | `regex`, `checkov`, `containers`, or `comprehensive` | `comprehensive` |
+| `SCANNER` | `regex`, `checkov`, `containers`, `dependencies`, or `comprehensive` | `comprehensive` |
 | `FORMAT` | `text`, `json`, or `html` | `html` |
 | `OUT` | Output file path, relative to the repository root | `infrascan-report.html` |
 | `FRAMEWORK` | `smart`, `auto`, `terraform`, `kubernetes`, `cloudformation`, `helm`, `ansible`, `all` | `smart` |
@@ -109,6 +109,24 @@ Bitbucket creates every directory declared under `caches:` before the step start
 - **On a PR**, the cached baseline is used only if it still matches the PR's destination branch. Bitbucket uploads a cache only when none exists yet and keeps it for up to a week, so the cached baseline can be many merges old. Each baseline therefore stores a fingerprint of the files the scanners read (from `git ls-tree`, no checkout), and the pipe compares it with the destination branch as it is now. If they match, including when only non-infrastructure code changed, the cache is used as is. If not (scanned files changed, no cache, or a cache saved by an older version), the pipe extracts the destination branch into a temporary directory and scans it to build a baseline, which costs one extra scan. A failure here never fails the pipeline; at worst the scan runs without a baseline. The build log shows which path each run took.
 
 Because the pipe decides this from Bitbucket's variables rather than from the pipeline that invoked it, the same step definition works unchanged under both `branches` and `pull-requests`.
+
+## Java dependency scanning
+
+Set `SCANNER: dependencies` for Java-only vulnerability scanning,
+or keep `SCANNER: comprehensive` to include all supported scanners.
+
+The pipe supports Maven POM files, Gradle lockfiles, Gradle build
+files and Gradle version catalogs through the bundled OSV-Scanner.
+
+Dependency findings and incomplete coverage appear in the report
+and supported CI reporting channels. The existing `EXCLUDE` and
+`FAIL_ON` settings also apply to dependency scanning.
+
+Enable Gradle dependency locking and commit the resulting lockfiles
+for more complete transitive dependency coverage.
+
+See [Java dependency scanning](../README.md#java-dependency-scanning)
+for details and limitations.
 
 ## Container scanning
 

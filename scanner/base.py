@@ -19,7 +19,10 @@ class ScanResult:
     # How many images were actually scanned (clean ones included) -- the
     # container grade's denominator. None when the scanner doesn't track it.
     images_scanned: Optional[int] = None
-
+    # Dependency scanner coverage information.
+    dependency_manifests_total: int = 0
+    dependency_manifests_scanned: Optional[int] = None
+    dependency_coverage: List[Dict[str, str]] = field(default_factory=list)
 
 class Scanner(ABC):
     """Common interface for all scanners (Checkov, Grype, Docker Scout, ...)."""
