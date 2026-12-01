@@ -71,6 +71,7 @@ See [examples/pipelines/bitbucket-pipelines.yml](../examples/pipelines/bitbucket
 | `GRYPE_DB_CACHE` | Directory and cache name for Grype's database; used only if that cache is declared | `infrascan-grype-db` |
 | `MAX_ANNOTATIONS_PER_IMAGE` | Maximum Code Insights annotations per container image, most severe first (`0` = no limit). Keeps one image's CVE list from crowding out other findings; does not affect grading, the PR comment or the report | `10` |
 | `FAIL_ON` | Exit-code-1 threshold: `never`, `any`, `high_critical`, `grade_a`–`grade_f`, `priority_critical`–`priority_info`, `new_any`, `new_high_critical`, `new_critical`. `new_*` count only findings the PR adds and are skipped without a baseline (e.g. on the default branch) | `never` |
+| `FAIL_ON_UNSCANNED_IMAGES` | Exit with code 1 if any container image could not be scanned. The report is still generated. Works independently of `FAIL_ON`. Intentionally ignored images do not count | `false` |
 | `BASELINE` | Path read for the cost/finding delta, if the file exists. A missing file means no baseline | `infrascan-baseline/infrascan-baseline.json` |
 | `BASELINE_OUT` | Path this scan's result is written to as JSON, only on a push to `DEFAULT_BRANCH` that is not a PR (see [Baseline tracking](#baseline-tracking)) | `infrascan-baseline/infrascan-baseline.json` |
 | `DEFAULT_BRANCH` | Branch whose runs refresh the shared baseline | `main` |

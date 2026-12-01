@@ -17,6 +17,7 @@ SCANNER="${SCANNER:-comprehensive}"
 FORMAT="${FORMAT:-html}"
 OUT="${OUT:-infrascan-report.html}"
 FRAMEWORK="${FRAMEWORK:-smart}"
+FAIL_ON_UNSCANNED_IMAGES="${FAIL_ON_UNSCANNED_IMAGES:-false}"
 ALERT_ON="${ALERT_ON:-any_new}"
 MIN_COST_DELTA="${MIN_COST_DELTA:-0}"
 MAX_PR_FINDINGS="${MAX_PR_FINDINGS:-10}"
@@ -40,6 +41,7 @@ CMD=(python /opt/infrascan/cli.py "${CLONE_DIR}/${DIRECTORY}"
   --max-annotations-per-image "${MAX_ANNOTATIONS_PER_IMAGE}")
 
 [ -n "${FAIL_ON}" ] && CMD+=(--fail-on "${FAIL_ON}")
+[ "${FAIL_ON_UNSCANNED_IMAGES}" = "true" ] && CMD+=(--fail-on-unscanned-images)
 [ "${TIPS:-true}" = "false" ] && CMD+=(--no-tips)
 
 # Optional Grype DB cache (~2.5 min download otherwise). A pipe can't declare
