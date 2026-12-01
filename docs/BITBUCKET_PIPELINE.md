@@ -216,6 +216,24 @@ Images are read from docker-compose and Kubernetes files and pulled from their r
                 # ...same variables as the shared step
   ```
 
+
+### Failing on unscanned container images
+
+By default, container images that cannot be scanned are reported as warnings without failing the pipeline.
+
+Set `FAIL_ON_UNSCANNED_IMAGES` to `"true"` in the pipe variables to fail the pipeline when at least one container image could not be scanned:
+
+```yaml
+variables:
+  FAIL_ON: 'never'
+  FAIL_ON_UNSCANNED_IMAGES: 'true'
+```
+
+The report is still generated before InfraScan exits with code 1. Each unscanned image is logged with its source file and failure reason.
+
+This option works independently of `FAIL_ON` and supports both Grype and Docker Scout. Images intentionally skipped using `CONTAINER_IGNORE_IMAGES` do not count as unscanned.
+
+
 ### Grype DB cache
 
 Grype downloads its vulnerability database (about 175 MB, about 3 GB unpacked) on every run, which takes about 2.5 minutes. The setup above caches it in a second cache, `infrascan-grype-db`, next to the baseline cache. The cache is optional: remove it from `caches:` and from the `mkdir` / `chmod` line, and the pipe downloads the database on each run.
@@ -259,19 +277,3 @@ This only takes effect in PR pipelines: on a branch push `$BITBUCKET_PR_DESTINAT
 | Comment marker | Invisible `<!-- -->` marker | Visible footer line (Bitbucket does not render raw HTML) |
 | Baseline caching | Automatic, keyed by base branch commit SHA (`actions/cache`), so it is invalidated when the base branch advances | Automatic, detected at runtime from `BITBUCKET_BRANCH` / `BITBUCKET_PR_ID`. One repository-wide cache entry that Bitbucket does not re-upload while it exists (kept up to a week); a fingerprint of the scanned files decides per PR whether the cache matches the base branch or the base branch is scanned directly |
 | Skipping unchanged PRs | On by default (`skip-if-no-match`) | Opt-in, see [Scan skipping](#scan-skipping-opt-in); an early `exit 0` in the step's script has the same effect |
-
-## Failing on unscanned container images
-
-By default, container images that cannot be scanned are reported as warnings without failing the pipeline.
-
-Set `FAIL_ON_UNSCANNED_IMAGES` to `"true"` in the pipe variables to fail the pipeline when at least one container image could not be scanned:
-
-```yaml
-variables:
-  FAIL_ON: 'never'
-  FAIL_ON_UNSCANNED_IMAGES: 'true'
-```
-
-The report is still generated before InfraScan exits with code 1. Each unscanned image is logged with its source file and failure reason.
-
-This option works independently of `FAIL_ON` and supports both Grype and Docker Scout. Images intentionally skipped using `CONTAINER_IGNORE_IMAGES` do not count as unscanned.
