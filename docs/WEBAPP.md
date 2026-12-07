@@ -36,6 +36,7 @@ cp .env.sample .env
 |---|---|---|
 | `CONTAINER_SCANNER` | `docker-scout` | Container scanner: `docker-scout` or `grype`. Without Docker Hub credentials, Grype is used when it is installed |
 | `DOCKER_HUB_USERNAME` / `DOCKER_HUB_PASSWORD` | _(none)_ | Docker Hub login, required by Docker Scout |
+| `EPSS_LOOKUP` | `true` | Look up EPSS scores at FIRST.org (`api.first.org`) for Docker Scout findings (only CVE IDs are sent; Grype brings its own). `false` skips it |
 | `CLEANUP_SCANNED_IMAGES` | `true` | Remove images pulled for a Docker Scout scan afterwards (images that existed before the scan are kept) |
 | `SLACK_WEBHOOK_URL` | _(none)_ | Slack Incoming Webhook URL for notifications |
 | `GITHUB_TOKEN` | _(none)_ | Optional token for GitHub API requests; required to download artifacts of GitHub Actions projects |

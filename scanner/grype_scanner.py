@@ -16,6 +16,7 @@ import time
 from typing import List, Dict, Any, Optional, Tuple
 
 from scanner.base import Scanner, ScanResult
+from scanner.epss import from_grype_match, set_epss
 from scanner.logs import format_duration
 from scanner.image_utils import (
     find_compose_files,
@@ -336,16 +337,22 @@ def parse_grype_output(grype_data: Dict[str, Any], image: str, compose_file: str
             if severity == 'Negligible':
                 continue
             
+            epss = from_grype_match(match)
+
             # Store highest severity for each vuln
             if vuln_id not in vuln_map:
                 vuln_map[vuln_id] = {
                     'vulnerability': vuln,
                     'artifact': artifact,
                     'severity': severity,
+                    'epss': epss,
                     'count': 1
                 }
             else:
                 vuln_map[vuln_id]['count'] += 1
+                stored_epss = vuln_map[vuln_id]['epss']
+                if epss and (not stored_epss or epss['score'] > stored_epss['score']):
+                    vuln_map[vuln_id]['epss'] = epss
                 # Keep highest severity
                 current_sev = severity_to_number(severity)
                 stored_sev = severity_to_number(vuln_map[vuln_id]['severity'])
@@ -361,7 +368,8 @@ def parse_grype_output(grype_data: Dict[str, Any], image: str, compose_file: str
                 compose_file,
                 base_path,
                 data['count'],
-                line
+                line,
+                data['epss']
             )
             findings.append(finding)
     
@@ -402,7 +410,7 @@ def _pick_fix_version(installed: str, fix_versions: List[str]) -> str:
     return min(candidates, key=_version_key) if candidates else fix_versions[0]
 
 
-def normalize_grype_finding(vuln: Dict[str, Any], artifact: Dict[str, Any], image: str, compose_file: str, base_path: str, count: int = 1, line: int = 0) -> Dict[str, Any]:
+def normalize_grype_finding(vuln: Dict[str, Any], artifact: Dict[str, Any], image: str, compose_file: str, base_path: str, count: int = 1, line: int = 0, epss: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
     Normalize a Grype vulnerability finding to match our internal format.
 
@@ -414,6 +422,7 @@ def normalize_grype_finding(vuln: Dict[str, Any], artifact: Dict[str, Any], imag
         base_path: Base directory path
         count: Number of occurrences
         line: Source line of the image's declaring key in compose_file (0 if unknown)
+        epss: {'score', 'percentile', 'date'} from scanner.epss.from_grype_match, or None
 
     Returns:
         Normalized finding dictionary
@@ -469,5 +478,7 @@ def normalize_grype_finding(vuln: Dict[str, Any], artifact: Dict[str, Any], imag
         'fix_version': fix_version,
         'occurrences': count
     }
-    
+    epss = epss or {}
+    set_epss(finding, epss.get('score'), epss.get('percentile'), epss.get('date'))
+
     return finding

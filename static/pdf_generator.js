@@ -230,9 +230,11 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
         });
 
         const rows = sortedImages.flatMap(([image, vulns],imgIdx) => {
+            // Worst severity first; within a severity, highest EPSS (exploit probability) first
+            const epssOf = f => typeof f.epss_score === 'number' ? f.epss_score : -1;
             const ordered = [...vulns].sort((a,b)=>{
                 const v={Critical:4,High:3,Medium:2,Low:1,Info:0};
-                return (v[b.severity]||0)-(v[a.severity]||0);
+                return ((v[b.severity]||0)-(v[a.severity]||0)) || (epssOf(b)-epssOf(a));
             });
             const imgBg = imgIdx%2 ? '#EFF6FF' : '#F0F9FF';
             const imgRow = `<tr>
@@ -247,7 +249,7 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
                 return `<tr>
               <td class="td" style="font-family:monospace;font-size:0.72rem;white-space:normal;overflow-wrap:anywhere;word-break:break-word;">${esc(v.rule_id||'—')}</td>
               <td class="td"><div class="rule-name">${esc(v.package)}</div><div class="cell-small muted">v${esc(v.package_version)}</div></td>
-              <td class="td" style="text-align:center;">${sevBadge(v.severity)}</td>
+              <td class="td" style="text-align:center;">${sevBadge(v.severity)}${typeof v.epss_score === 'number' ? `<div class="cell-small" style="margin-top:3px;white-space:nowrap;${v.epss_score >= 0.1 ? 'color:#DC2626;font-weight:700;' : 'color:#64748B;'}" title="EPSS: probability of exploitation in the next 30 days">EPSS ${(v.epss_score*100) >= 99.95 && v.epss_score < 1 ? '>99.9' : (v.epss_score*100) >= 1 ? (v.epss_score*100).toFixed(1) : (v.epss_score*100).toFixed(2)}%</div>` : ''}</td>
               <td class="td" style="font-size:0.72rem;">${v.fix_version && v.fix_version!=='N/A' ? `<span style="color:#059669;font-weight:700;">→ ${esc(v.fix_version)}</span>` : '<span class="muted">No fix yet</span>'}</td>
               <td class="td"><div class="markdown-desc" style="font-size:0.75rem;line-height:1.5;">${parseMarkdown(v.description || v.full_description || '')}</div></td>
             </tr>`;
@@ -259,7 +261,7 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
   <h2 class="section-title" style="color:#2563EB;">🐳 Container Security — ${containerResults.length} vulnerabilities in ${Object.keys(imageMap).length} image(s)${containerScannerName ? ` · Scanner: <span style="font-weight:600;">${esc(containerScannerName)}</span>` : ''}</h2>
   <table class="data-table" style="--hdr:#EFF6FF;--hdr-bdr:#BFDBFE;--hdr-fg:#1E40AF;">
     <thead><tr style="background:var(--hdr);border-bottom:2px solid var(--hdr-bdr);">
-      ${TH('CVE / ID','12%')}${TH('Package','16%')}${TH('Severity','9%')}${TH('Fix Version','11%')}${TH('Description')}
+      ${TH('CVE / ID','12%')}${TH('Package','16%')}${TH('Severity / EPSS','10%')}${TH('Fix Version','11%')}${TH('Description')}
     </tr></thead>
     <tbody>${rows}</tbody>
   </table>

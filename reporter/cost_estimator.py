@@ -10,6 +10,8 @@ from collections import defaultdict
 from dataclasses import dataclass, asdict
 from typing import Callable, Dict, List, Optional
 
+from scanner.epss import epss_sort_value, format_epss
+
 logger = logging.getLogger(__name__)
 
 # ── Pricing ───────────────────────────────────────────────────────────────────
@@ -2554,6 +2556,9 @@ def _findings_section_md(
     for f in shown:
         sev  = f.get("severity", "").upper()
         rid  = f.get("rule_id") or f.get("check_id", "")
+        epss = format_epss(f)
+        if epss:
+            rid = f"{rid} ({epss})"
         fname = f.get("file", "") or f.get("image", "")
         line_n = f.get("line", "")
         loc = f"{fname}:{line_n}" if line_n else fname
@@ -2692,7 +2697,9 @@ def format_ci_summary_md(
 
     # ── 3 & 4. Security + container findings by severity ─────────────────────
     all_sec  = list(findings.get("security", []))
-    all_cont = list(findings.get("container", []))
+    # Within a severity, the CVEs most likely to be exploited (EPSS) first, so
+    # the per-severity caps below keep those
+    all_cont = sorted(findings.get("container", []), key=epss_sort_value)
     all_cost = list(findings.get("cost", []))
 
     def _by_sev(lst: List[dict], sev: str) -> List[dict]:
@@ -2935,7 +2942,8 @@ def format_pr_comment_md(
     if not baseline:
         new_findings = [f for f in iac_findings + container_findings if f.get("severity","").lower() in alert_sevs]
 
-    # Sort new findings by severity (critical first), then by type (IaC before containers)
+    # Sort new findings by severity (critical first), then by type (IaC before
+    # containers), then CVEs most likely to be exploited (EPSS) first
     def _sev_weight(f: dict) -> tuple:
         sev = f.get("severity", "").lower()
         try:
@@ -2944,7 +2952,7 @@ def format_pr_comment_md(
             sev_idx = 999
         # 0 for IaC findings, 1 for container findings (IaC shown first)
         type_idx = 1 if _is_container(f) else 0
-        return (sev_idx, type_idx)
+        return (sev_idx, type_idx, epss_sort_value(f))
     new_findings.sort(key=_sev_weight)
 
     # Grade change detection
@@ -3055,6 +3063,9 @@ def format_pr_comment_md(
             sev = f.get("severity", "").upper()
             emoji = emoji_map.get(sev.lower(), '⚪')
             rid   = f.get("rule_id") or f.get("check_id", "")
+            epss  = format_epss(f)
+            if epss:
+                rid = f"{rid} ({epss})"
             fname = f.get("file", "") or f.get("image", "")
             line_n = f.get("line", "")
             loc   = f"{fname}:{line_n}" if line_n else fname
