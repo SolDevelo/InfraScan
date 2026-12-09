@@ -2,7 +2,7 @@
 import pytest
 
 from scanner import parser
-
+from scanner.base import ScanResult
 
 def test_detect_terraform_framework(tmp_path):
     terraform_file = tmp_path / "main.tf"
@@ -158,3 +158,212 @@ def test_is_root_module_required_providers_only(tmp_path):
     )
 
     assert parser.is_root_module(str(tmp_path)) is False
+
+@pytest.mark.parametrize(
+    "fallback_outcome",
+    ["success", "partial", "exception", "unavailable"],
+)
+def test_container_scan_fallback_coverage(
+    monkeypatch,
+    tmp_path,
+    fallback_outcome,
+):
+    scout_unscanned = [
+        {
+            "image": "example/first:latest",
+            "file": "docker-compose.yml",
+            "reason": "Docker Hub authentication required",
+        },
+        {
+            "image": "example/second:latest",
+            "file": "docker-compose.yml",
+            "reason": "not attempted",
+        },
+    ]
+
+    grype_unscanned = [
+        {
+            "image": "example/second:latest",
+            "file": "docker-compose.yml",
+            "reason": "Image not found",
+        }
+    ]
+
+    scout_result = ScanResult(
+        auth_failed=True,
+        unscanned_images=scout_unscanned,
+        images_total=2,
+        images_scanned=0,
+    )
+
+    monkeypatch.setattr(
+        parser,
+        "get_container_scanner",
+        lambda: "docker-scout",
+    )
+
+    monkeypatch.setattr(
+        parser,
+        "docker_hub_credentials_available",
+        lambda: True,
+    )
+
+    monkeypatch.setattr(
+        parser.DOCKER_SCOUT_SCANNER,
+        "is_available",
+        lambda: True,
+    )
+
+    monkeypatch.setattr(
+        parser.DOCKER_SCOUT_SCANNER,
+        "scan",
+        lambda *args, **kwargs: scout_result,
+    )
+
+    monkeypatch.setattr(
+        parser.GRYPE_SCANNER,
+        "is_available",
+        lambda: fallback_outcome != "unavailable",
+    )
+
+    fallback_calls = []
+
+    def fake_grype_scan(*args, **kwargs):
+        fallback_calls.append(True)
+
+        if fallback_outcome == "exception":
+            raise RuntimeError("Grype fallback failed")
+
+        if fallback_outcome == "partial":
+            return ScanResult(
+                unscanned_images=grype_unscanned,
+                images_total=2,
+                images_scanned=1,
+            )
+
+        return ScanResult(
+            images_total=2,
+            images_scanned=2,
+        )
+
+    monkeypatch.setattr(
+        parser.GRYPE_SCANNER,
+        "scan",
+        fake_grype_scan,
+    )
+
+    scan_info = {}
+
+    parser.scan_directory(
+        str(tmp_path),
+        scanner_type="containers",
+        framework="all",
+        scan_info=scan_info,
+    )
+
+    assert scan_info["container_images_total"] == 2
+
+    if fallback_outcome == "success":
+        assert scan_info["unscanned_images"] == []
+        assert scan_info["container_images_scanned"] == 2
+
+    elif fallback_outcome == "partial":
+        assert scan_info["unscanned_images"] == grype_unscanned
+        assert scan_info["container_images_scanned"] == 1
+
+    else:
+        assert scan_info["unscanned_images"] == scout_unscanned
+        assert scan_info["container_images_scanned"] == 0
+
+    assert len(fallback_calls) == (
+        0 if fallback_outcome == "unavailable" else 1
+    )
+
+@pytest.mark.parametrize(
+    "scanner_name, available",
+    [
+        ("grype", False),
+        ("grype", True),
+        ("docker-scout", False),
+        ("docker-scout", True),
+    ],
+)
+def test_container_scanner_failure_records_unscanned_images(
+    monkeypatch,
+    tmp_path,
+    scanner_name,
+    available,
+):
+    compose_file = tmp_path / "docker-compose.yml"
+
+    compose_file.write_text(
+        "services:\n"
+        "  app:\n"
+        "    image: example/app:latest\n"
+        "  ignored:\n"
+        "    image: example/ignored:latest\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setenv(
+        "CONTAINER_IGNORE_IMAGES",
+        "^example/ignored:",
+    )
+
+    monkeypatch.setattr(
+        parser,
+        "get_container_scanner",
+        lambda: scanner_name,
+    )
+
+    monkeypatch.setattr(
+        parser,
+        "docker_hub_credentials_available",
+        lambda: True,
+    )
+
+    monkeypatch.setattr(
+        parser.GRYPE_SCANNER,
+        "is_available",
+        lambda: available and scanner_name == "grype",
+    )
+
+    monkeypatch.setattr(
+        parser.DOCKER_SCOUT_SCANNER,
+        "is_available",
+        lambda: available and scanner_name == "docker-scout",
+    )
+
+    def failed_scan(*args, **kwargs):
+        raise RuntimeError("Scanner execution failed")
+
+    monkeypatch.setattr(
+        parser.GRYPE_SCANNER,
+        "scan",
+        failed_scan,
+    )
+
+    monkeypatch.setattr(
+        parser.DOCKER_SCOUT_SCANNER,
+        "scan",
+        failed_scan,
+    )
+
+    scan_info = {}
+
+    parser.scan_directory(
+        str(tmp_path),
+        scanner_type="containers",
+        framework="all",
+        scan_info=scan_info,
+    )
+
+    assert scan_info["container_images_total"] == 1
+    assert scan_info["container_images_scanned"] == 0
+
+    unscanned = scan_info["unscanned_images"]
+
+    assert len(unscanned) == 1
+    assert unscanned[0]["image"] == "example/app:latest"
+    assert unscanned[0]["file"] == "docker-compose.yml"
+    assert unscanned[0]["reason"]
