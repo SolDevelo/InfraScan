@@ -4,7 +4,7 @@ This release contains all changes since `v1.1.0`.
 
 ## Highlights
 
-- `fix: prevent stored/reflected XSS via repository_url and add nginx rate limits`
+- `fix: prevent stored/reflected XSS via repository_url`
 - `fix: raise grype per-image timeout to cover large image pulls`
 - `fix: container scanning silently failing under non-default uid`
 - `fix: show container CVEs in PR comment findings`
@@ -12,10 +12,9 @@ This release contains all changes since `v1.1.0`.
 
 ## Other changes
 
-- CRON for cert renew
 - ci: build a local image to test the changes
 - Switch action to @v1
-- The GitHub Action's `framework` input now defaults to `smart` (was `auto`), matching the CLI and web UI. `smart` scans **all** detected frameworks in a multi-framework repo instead of silently picking one and ignoring the rest — existing workflows that don't set `framework:` explicitly may see additional findings after this update.
+- The GitHub Action's `framework` input now defaults to `smart` (was `auto`), matching the CLI. `smart` scans **all** detected frameworks in a multi-framework repo instead of silently picking one and ignoring the rest — existing workflows that don't set `framework:` explicitly may see additional findings after this update.
 - `action.yml`'s description and `framework` input docs updated to reflect Helm/CloudFormation/Ansible security-scanning support (cost estimation remains Terraform-only).
 
 ## Notes

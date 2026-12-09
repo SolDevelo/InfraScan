@@ -6,7 +6,7 @@ This release contains all changes since `v1.0.6`.
 
 - `feat: update framework handling in scan_github and enhance Checkov JSON output parsing`
 - `feat: add Ansible support and enhance framework detection logic`
-- `feat: enhance vulnerability reporting with markdown descriptions, rich metadata, and structured rendering across the dashboard and PDF exports.`
+- `feat: enhance vulnerability reporting with markdown descriptions, rich metadata, and structured rendering in PDF exports.`
 - `Update grade report card rendering logic (#70)`
 - `Implemented the requested logging improvements. (#75)`
 - `Revise README to enhance project clarity (#82)`
