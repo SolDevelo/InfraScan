@@ -939,7 +939,8 @@ input:checked+.slider:before {
 
 .image-meta {
     display: flex;
-    gap: 1rem;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
     font-size: 0.875rem;
     color: var(--text-secondary);
 }
@@ -996,7 +997,7 @@ input:checked+.slider:before {
 
 .cve-summary {
     display: grid;
-    grid-template-columns: 140px 1fr 2fr 20px;
+    grid-template-columns: 140px 92px 1fr 2fr 20px;
     gap: 0.75rem;
     padding: 0.75rem 1rem;
     cursor: pointer;
@@ -1013,6 +1014,26 @@ input:checked+.slider:before {
     font-weight: 600;
     color: var(--warning);
     font-size: 0.875rem;
+}
+
+.cve-epss {
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--text-secondary);
+}
+
+.cve-epss-notable {
+    color: var(--danger);
+}
+
+.cve-epss-none {
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
+.epss-notice {
+    color: var(--danger);
 }
 
 .cve-package {

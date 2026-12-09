@@ -84,6 +84,9 @@ variables:
   - name: CONTAINER_SCAN_TIMEOUT
     default: "300"
     description: Per-image container scan timeout in seconds, covering the pull and the analysis. Raise it for very large images (a timed-out image is reported as not scanned).
+  - name: EPSS_LOOKUP
+    default: "true"
+    description: Look up EPSS (exploit probability) scores at FIRST.org (api.first.org) for Docker Scout findings; only CVE IDs are sent. Grype findings carry EPSS from Grype's own database. "false" skips the lookup, e.g. without internet access.
   - name: CONTAINER_ENV_FILES
     default: ".env,.env.example,.env.sample"
     description: Comma-separated env files used to expand ${VAR} in compose image names, highest priority first. A bare name is looked for next to each compose file and in parent directories; a path with "/" is relative to the scanned directory (DIRECTORY). Only used for image names, never exported.

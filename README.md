@@ -312,6 +312,12 @@ infrascan --framework ansible -f playbooks/ -f roles/
 - Amazon ECR: ECR images are detected and authenticated with `aws ecr get-login-password`, which requires AWS credentials in the container's environment.
 - Other registries: the container needs a Docker config with credentials for the registry, e.g. mounted and pointed to with `DOCKER_CONFIG`.
 
+**Exploit probability (EPSS).** Every container vulnerability carries its [EPSS](https://www.first.org/epss/) score from FIRST.org: the probability (0–1) that the CVE is exploited in the next 30 days, with its percentile among all CVEs and the date of the EPSS data. Severity says how bad a vulnerability would be; EPSS says how likely it is to be used, and most Critical and High CVEs in a typical image score well under 1%. Within each severity, InfraScan lists the CVEs with the highest EPSS first, in the console output, PR comment, annotations and HTML report, and shows the score next to each one (the HTML report also counts CVEs with EPSS of 10% or more per image). Grades and `--fail-on` still use severity only.
+
+- With Grype the score comes from Grype's vulnerability database, so no extra request is made.
+- Docker Scout's output has no EPSS, so its CVE IDs (and nothing else) are looked up in FIRST.org's public API (`api.first.org`). Set `EPSS_LOOKUP=false` to skip the lookup, e.g. on runners without internet access; those findings then have no EPSS.
+- In `--format json`, each container finding has `epss_score` and `epss_percentile` (numbers from 0 to 1) and `epss_date` (`YYYY-MM-DD`), all `null` when no score is known.
+
 **Unscannable images.** An image that cannot be pulled (unreachable registry, missing credentials, nonexistent tag) is listed with the reason in the console output, PR comment and CI report instead of being counted as clean.
 
 **Tuning.**

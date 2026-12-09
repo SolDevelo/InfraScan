@@ -19,6 +19,8 @@ from typing import Optional
 
 import requests
 
+from scanner.epss import epss_sort_value, format_epss
+
 logger = logging.getLogger(__name__)
 
 API_BASE = "https://api.bitbucket.org/2.0"
@@ -434,7 +436,7 @@ def emit_bb_annotations(report_dict: dict, baseline: dict, alert_on: str, max_pe
             sev_idx = _SEVERITY_ORDER.index(sev)
         except ValueError:
             sev_idx = 999
-        return (sev_idx, 1 if _is_container(f) else 0)
+        return (sev_idx, 1 if _is_container(f) else 0, epss_sort_value(f))
     all_findings.sort(key=_sort_key)
 
     annotations = []
@@ -449,7 +451,8 @@ def emit_bb_annotations(report_dict: dict, baseline: dict, alert_on: str, max_pe
         # annotated -- one noisy image (dozens of CVEs) can otherwise drown
         # out everything else in the PR. findings are already severity-
         # sorted (all_findings.sort above), so this always keeps the most
-        # severe ones. IaC findings have no image concept and aren't capped
+        # severe ones, and within a severity the highest EPSS. IaC findings
+        # have no image concept and aren't capped
         # here. A capped finding still counts fully in grading/PR
         # comment/report -- only its annotation is skipped.
         if is_container and max_per_image:
@@ -461,6 +464,9 @@ def emit_bb_annotations(report_dict: dict, baseline: dict, alert_on: str, max_pe
             image_counts[image] = count + 1
         rid  = f.get('rule_id') or f.get('check_id', 'FINDING')
         desc = f.get('description', f.get('name', rid))
+        epss = format_epss(f)
+        if epss:
+            rid = f"{rid} ({epss})"
         # A finding is one entry in report_dict (so grading/counts never
         # double up), but a container finding from an image shared across
         # multiple compose/k8s files legitimately affects each of them --

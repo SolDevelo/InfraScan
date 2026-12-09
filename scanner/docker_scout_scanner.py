@@ -20,6 +20,7 @@ import time
 from typing import List, Dict, Any, Tuple, Optional
 
 from scanner.base import Scanner, ScanResult
+from scanner.epss import set_epss
 from scanner.logs import format_duration
 from scanner.image_utils import (
     find_compose_files, 
@@ -209,9 +210,6 @@ def create_finding_dict(
         client_description += f"- **CVSS Score:** `{cvss_score}`\n"
     if kwargs.get('cvss_vector') and kwargs.get('cvss_vector') != 'N/A':
         client_description += f"- **CVSS Vector:** `{kwargs.get('cvss_vector')}`\n"
-    if kwargs.get('epss_score'):
-        epss_pct = float(kwargs.get('epss_percentile', 0)) * 100
-        client_description += f"- **EPSS Probability:** `{kwargs.get('epss_score')}` ({epss_pct:.1f}% percentile)\n"
     if kwargs.get('cwes'):
         cwe_str = ", ".join([f"`{c}`" for c in kwargs.get('cwes', []) if c])
         if cwe_str:
@@ -234,7 +232,7 @@ def create_finding_dict(
         for ref in [r for r in clean_refs if r][:3]:
             client_description += f"- [{ref}]({ref})\n"
     
-    return {
+    finding = {
         'file': file_path,
         'rule_id': rule_id,
         'rule_name': f"Vulnerability in {package_name}",
@@ -253,6 +251,9 @@ def create_finding_dict(
         'cvss_score': cvss_score,
         'occurrences': occurrences
     }
+    # EPSS is a field of its own (scanner/epss.py), not part of the description;
+    # the SARIF output Scout is run with has none, so parser.py looks it up.
+    return set_epss(finding, kwargs.get('epss_score'), kwargs.get('epss_percentile'), kwargs.get('epss_date'))
 
 
 # ============================================================================
@@ -864,8 +865,9 @@ def normalize_docker_scout_finding(vuln: Dict[str, Any], package: Dict[str, Any]
     cvss_vector = cvss_score_data.get('vectorString') or cvss_score_data.get('vector', 'N/A') if isinstance(cvss_score_data, dict) else 'N/A'
     
     # Extract EPSS and CWE
-    epss_score = vuln.get('epss', {}).get('score')
-    epss_percentile = vuln.get('epss', {}).get('percentile')
+    epss = vuln.get('epss') if isinstance(vuln.get('epss'), dict) else {}
+    epss_score = epss.get('score')
+    epss_percentile = epss.get('percentile')
     
     cwes = vuln.get('cwe', [])
     if cwes and isinstance(cwes[0], dict):

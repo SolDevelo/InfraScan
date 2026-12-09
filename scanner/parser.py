@@ -75,10 +75,13 @@ from scanner.image_utils import (
     drop_ignored_images,
 )
 from scanner.base import ScanResult
+from scanner.epss import enrich_with_epss, epss_sort_value
 
 CHECKOV_SCANNER = CheckovScanner()
 DOCKER_SCOUT_SCANNER = DockerScoutScanner()
 GRYPE_SCANNER = GrypeScanner()
+
+_CONTAINER_SEVERITY_ORDER = {'critical': 4, 'high': 3, 'medium': 2, 'low': 1, 'info': 0}
 
 # Get container scanner preference from environment
 def get_container_scanner():
@@ -669,6 +672,7 @@ def scan_directory(path, scanner_type='regex', framework='terraform', download_e
                         "Neither Docker Scout nor Grype is available"
                     )
                 )
+        results[findings_before:] = prioritize_container_findings(results[findings_before:])
         _log_stage_done("Container image scan", stage_started, len(results) - findings_before)
     
     # Add scanner tag to regex results and normalize paths
@@ -690,6 +694,18 @@ def scan_directory(path, scanner_type='regex', framework='terraform', download_e
     results = [r for r in results if not is_excluded(r.get('file', ''))]
 
     return results, resource_count, extra_recommendations
+
+def prioritize_container_findings(findings):
+    """Add EPSS to container findings (scanner/epss.py) and order them worst
+    severity first, and within a severity the CVEs most likely to be
+    exploited (highest EPSS) first. The text report, PR comments and JSON all
+    keep this order."""
+    if not findings:
+        return findings
+    enrich_with_epss(findings)
+    return sorted(findings, key=lambda f: (-_CONTAINER_SEVERITY_ORDER.get(str(f.get('severity', '')).lower(), 0),
+                                           epss_sort_value(f)))
+
 
 def _log_stage_done(stage, started, finding_count, detail=None):
     """`<stage> finished in 1m 05s: 12 finding(s)`, so the slow stage stands out in CI logs."""

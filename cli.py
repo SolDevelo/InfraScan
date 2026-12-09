@@ -16,6 +16,7 @@ except ImportError:
     def init(*args, **kwargs): pass
 
 from dotenv import load_dotenv
+from scanner.epss import format_epss
 from scanner.logs import format_duration, setup_logging, timed
 from scanner.parser import scan_directory
 from scanner.paths import excluding, normalize_excludes
@@ -380,7 +381,9 @@ def print_text_report(report_dict, resource_count, scanner_type):
                 file_path = res.get('file', 'Unknown')
                 line_str = f":{res.get('line')}" if res.get('line') else ""
                 
-                print(f"  {sev_color}[{severity}]{Style.RESET_ALL} {Style.BRIGHT}{rule_id}{Style.RESET_ALL}: {res.get('description', '')}")
+                epss = format_epss(res)
+                epss_str = f" {Fore.MAGENTA}({epss}){Style.RESET_ALL}" if epss else ""
+                print(f"  {sev_color}[{severity}]{Style.RESET_ALL} {Style.BRIGHT}{rule_id}{Style.RESET_ALL}{epss_str}: {res.get('description', '')}")
                 print(f"      {Fore.WHITE}at {file_path}{line_str}{Style.RESET_ALL}")
                 if res.get('resource'):
                     print(f"      {Fore.WHITE}resource: {res.get('resource')}{Style.RESET_ALL}")
