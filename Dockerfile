@@ -1,7 +1,5 @@
-# InfraScan Unified Docker Image
-# This image can run as both a Web App and a CLI tool.
-# Usage (Web): docker run -p 5000:5000 soldevelo/infrascan
-# Usage (CLI): docker run -v $(pwd):/scan soldevelo/infrascan [cli-args]
+# InfraScan Docker Image
+# Usage: docker run -v $(pwd):/scan soldevelo/infrascan [cli-args]
 
 FROM python:3.9-slim
 
@@ -76,9 +74,6 @@ RUN chmod +x /opt/infrascan/entrypoint.sh && chown appuser:appuser /opt/infrasca
 # Mount point for user code when running as CLI
 VOLUME ["/scan"]
 
-# Default port for web mode
-EXPOSE 5000
-
 # Use non-root user for security. (A Bitbucket pipe container runs in its
 # own isolated user namespace, separate from the one regular Bitbucket
 # script steps run in -- confirmed live: a pre-provisioned `caches:`
@@ -90,7 +85,7 @@ EXPOSE 5000
 # calling bitbucket-pipelines.yml, not here. See docs/BITBUCKET_PIPELINE.md.)
 USER appuser
 
-# Entrypoint handles switching between web and cli
+# Entrypoint handles CLI and pipeline execution
 ENTRYPOINT ["/opt/infrascan/entrypoint.sh"]
 
 # Default command for entrypoint (starts CLI scan)

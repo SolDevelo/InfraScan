@@ -94,8 +94,6 @@ To build the image locally (for contributors):
 docker build -t soldevelo/infrascan .
 ```
 
-A standalone web application for scanning public repositories is also available; see [docs/WEBAPP.md](docs/WEBAPP.md).
-
 ## Usage
 
 The `infrascan` script is a thin wrapper that pulls `soldevelo/infrascan:latest` and runs it with the current directory mounted at `/scan`. All options are passed through to the CLI inside the image, so usage is the same as calling the image directly:
@@ -197,7 +195,7 @@ infrascan -f modules/network -f app/deployment.yaml
 
 ### Reports
 
-The HTML report is a single file that works offline (fonts and the Markdown renderer are loaded from a CDN when a connection is available). It includes:
+The HTML report is a self-contained file with embedded styles, scripts, images and scan results. It can be opened directly in a browser without a server or an internet connection. It includes:
 
 - A–F grades for overall, cost and security, with a risk level from Low to Critical;
 - finding counts by severity;

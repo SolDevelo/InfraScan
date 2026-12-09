@@ -57,11 +57,6 @@ env/
 # Environment files
 .env
 
-# InfraScan runtime and local artifacts
-scan_results/
-data/feedback.json
-data/subscribers.json
-
 # Python and pytest cache directories
 __pycache__/
 .pytest_cache/
@@ -70,3 +65,10 @@ __pycache__/
 .coverage
 .coverage.*
 htmlcov/
+
+# Protect local data from previous installations
+certbot/
+scan_results/
+feedback/
+data/feedback.json
+data/subscribers.json

@@ -9,7 +9,7 @@ Steps to release a new version of InfraScan: the Docker Hub image, the git tags 
 - [ ] Version bumped in `cli.py` (`__version__`).
 - [ ] Same version in `action.yml`'s default image (`soldevelo/infrascan:<version>` in the "Resolve InfraScan image" step). The action runs that image, so pinning the action pins the scanner; CI fails if it does not match `__version__`.
 - [ ] Version number updated in `README.md` (if applicable).
-- [ ] Version string updated in the web app footer: `templates/index.html`, `report.html`, `project_scans.html` and `supported_projects.html` each contain their own hardcoded `InfraScan vX.Y.Z` string (there is no shared partial, and this has been missed in past releases).
+- [ ] Version string updated in the HTML report footer (`templates/index.html`).
 - [ ] Release notes added as `docs/RELEASE_NOTES_<version>.md`.
 - [ ] Docker Hub image built and pushed (`latest` and `<version>`) by running the **Publish Docker image** workflow on `main`. Do this **before** pushing the git tag and moving `v1`: from then on the action pulls `<version>`, and every workflow using it fails until that tag exists.
 - [ ] Git tag created and pushed.
@@ -20,7 +20,7 @@ Steps to release a new version of InfraScan: the Docker Hub image, the git tags 
 
 ## 1. Docker Hub release
 
-The `soldevelo/infrascan` image contains both the web app and the CLI.
+The `soldevelo/infrascan` image bundles the CLI and its scanners for local and CI/CD execution.
 
 ### Publish with GitHub Actions
 Once the version bump is on `main`, open **Actions → Publish Docker image → Run workflow** and run it on `main`. The workflow (`.github/workflows/publish-image.yml`):
@@ -93,16 +93,13 @@ git push origin v1 --force
 
 Before releasing, check that the image works.
 
-### Web mode
-```bash
-docker run -d -p 5000:5000 --name infrascan-test soldevelo/infrascan:latest web
-# Open http://localhost:5000
-docker stop infrascan-test && docker rm infrascan-test
-```
+### CLI and report generation
 
-### CLI mode
+Open the generated `report.html` directly in a browser and verify that the findings and PDF export work.
 ```bash
-docker run --rm -v $(pwd):/scan soldevelo/infrascan:latest --scanner regex
+docker run --rm -v "$(pwd):/scan" soldevelo/infrascan:latest --scanner regex
+
+docker run --rm -v "$(pwd):/scan" soldevelo/infrascan:latest --scanner regex --format html --out /scan/report.html
 ```
 
 ---
