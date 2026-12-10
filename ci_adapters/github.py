@@ -9,6 +9,8 @@ import os
 
 import requests
 
+from scanner.epss import epss_sort_value, format_epss
+
 logger = logging.getLogger(__name__)
 
 
@@ -65,7 +67,8 @@ def emit_annotations(report_dict: dict, baseline: dict, alert_on: str) -> None:
     def _is_container(f: dict) -> bool:
         return id(f) in container_findings
 
-    # Sort findings: by severity (critical first), then by type (IaC before containers)
+    # Sort findings: by severity (critical first), then by type (IaC before
+    # containers), then CVEs most likely to be exploited (EPSS) first
     severity_order = ['critical', 'high', 'medium', 'low', 'info']
     def _sort_key(f: dict) -> tuple:
         sev = f.get('severity', '').lower()
@@ -74,7 +77,7 @@ def emit_annotations(report_dict: dict, baseline: dict, alert_on: str) -> None:
         except ValueError:
             sev_idx = 999
         type_idx = 1 if _is_container(f) else 0
-        return (sev_idx, type_idx)
+        return (sev_idx, type_idx, epss_sort_value(f))
     all_findings.sort(key=_sort_key)
 
     level_counts = {'error': 0, 'warning': 0, 'notice': 0}
@@ -97,6 +100,9 @@ def emit_annotations(report_dict: dict, baseline: dict, alert_on: str) -> None:
         fpath = f.get('file', '')
         line  = f.get('line', '')
         desc  = f.get('description', f.get('name', rid))
+        epss  = format_epss(f)
+        if epss:
+            desc = f"{epss} · {desc}"
         loc   = f"file={fpath}" + (f",line={line}" if line else "")
         if f.get('scanner') == 'osv-scanner':
             package = f.get('package', 'Unknown')

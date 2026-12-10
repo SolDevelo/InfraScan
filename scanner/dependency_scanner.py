@@ -237,6 +237,28 @@ def run_osv_scan(
             result.stderr,
         )
 
+    # OSV reports no package sources for valid, dependency-free POMs.
+    # Verify a single manifest rather than assuming an entire batch is empty.
+    if (
+        result.returncode == 128
+        and len(manifests) == 1
+        and os.path.basename(manifests[0]) == "pom.xml"
+    ):
+        diagnostics = result.stderr or ""
+        empty_data = {
+            "results": [],
+            "_scanner_diagnostics": diagnostics,
+        }
+
+        if (
+            "no package sources found" in diagnostics.lower()
+            and not has_resolution_errors(empty_data)
+            and summarize_osv_error(diagnostics)
+            == "OSV-Scanner could not complete the scan"
+            and not check_maven_empty_results(manifests[0], empty_data)
+        ):
+            return empty_data
+
     if result.returncode not in (0, 1):
         reason = summarize_osv_error(result.stderr or "")
 
@@ -939,7 +961,7 @@ def check_maven_empty_results(
 
     stack = []
     has_dependencies = False
-    has_parent = False
+    root_is_project = False
 
     parser = expat.ParserCreate(namespace_separator="}")
 
@@ -947,13 +969,13 @@ def check_maven_empty_results(
         raise ValueError("DOCTYPE declarations are not supported")
 
     def start_element(name, attributes):
-        nonlocal has_dependencies, has_parent
+        nonlocal has_dependencies, root_is_project
 
         name = name.rsplit("}", 1)[-1]
         stack.append(name)
 
-        if stack == ["project", "parent"]:
-            has_parent = True
+        if len(stack) == 1:
+            root_is_project = name == "project"
 
         if (
             stack == ["project", "dependencies", "dependency"]
@@ -981,10 +1003,17 @@ def check_maven_empty_results(
             "against the empty OSV inventory."
         ]
 
-    if has_dependencies or has_parent:
+    if not root_is_project:
+        return [
+            "Could not verify Maven manifest contents "
+            "against the empty OSV inventory."
+        ]
+
+    # A parent declaration alone is not evidence of missing dependencies.
+    if has_dependencies:
         return [
             "OSV-Scanner returned no Maven packages despite "
-            "declared dependencies or a parent POM. "
+            "declared dependencies. "
             "Dependency coverage could not be verified."
         ]
 

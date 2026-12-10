@@ -84,6 +84,9 @@ variables:
   - name: CONTAINER_SCAN_TIMEOUT
     default: "300"
     description: Per-image container scan timeout in seconds, covering the pull and the analysis. Raise it for very large images (a timed-out image is reported as not scanned).
+  - name: EPSS_LOOKUP
+    default: "true"
+    description: Look up EPSS (exploit probability) scores at FIRST.org (api.first.org) for Docker Scout findings; only CVE IDs are sent. Grype findings carry EPSS from Grype's own database. "false" skips the lookup, e.g. without internet access.
   - name: CONTAINER_ENV_FILES
     default: ".env,.env.example,.env.sample"
     description: Comma-separated env files used to expand ${VAR} in compose image names, highest priority first. A bare name is looked for next to each compose file and in parent directories; a path with "/" is relative to the scanned directory (DIRECTORY). Only used for image names, never exported.
@@ -96,6 +99,9 @@ variables:
   - name: FAIL_ON
     default: never
     description: "Exit-code-1 threshold: never (default), new_high_critical, new_critical, new_any (only findings the PR adds; skipped on the default branch), any, high_critical, grade_a-grade_f, priority_critical-priority_info."
+  - name: FAIL_ON_UNSCANNED_IMAGES
+    default: "false"
+    description: "Fail the scan with exit code 1 if any container image could not be scanned. The report is still generated."
   - name: BASELINE
     default: infrascan-baseline/infrascan-baseline.json
     description: Path (relative to the repository root) read for cost/finding delta, if present. Missing file is treated as "no baseline" -- safe by default, no setup required beyond declaring the cache (see docs/BITBUCKET_PIPELINE.md).

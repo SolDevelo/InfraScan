@@ -16,6 +16,7 @@ except ImportError:
     def init(*args, **kwargs): pass
 
 from dotenv import load_dotenv
+from scanner.epss import format_epss
 from scanner.logs import format_duration, setup_logging, timed
 from scanner.parser import scan_directory
 from scanner.paths import excluding, normalize_excludes
@@ -130,6 +131,12 @@ def setup_args():
                  "new_any", "new_high_critical", "new_critical"],
         help="Exit with error code 1 if findings match criteria (default: never; any findings, high/critical findings, grade threshold, "
              "or priority threshold). new_* count only findings not in --baseline, and are skipped without one."
+    )
+
+    parser.add_argument(
+        "--fail-on-unscanned-images",
+        action="store_true",
+        help="Exit with error code 1 if any container image could not be scanned (default: false)."
     )
     
     parser.add_argument(
@@ -442,7 +449,9 @@ def print_text_report(report_dict, resource_count, scanner_type):
                 file_path = res.get('file', 'Unknown')
                 line_str = f":{res.get('line')}" if res.get('line') else ""
                 
-                print(f"  {sev_color}[{severity}]{Style.RESET_ALL} {Style.BRIGHT}{rule_id}{Style.RESET_ALL}: {res.get('description', '')}")
+                epss = format_epss(res)
+                epss_str = f" {Fore.MAGENTA}({epss}){Style.RESET_ALL}" if epss else ""
+                print(f"  {sev_color}[{severity}]{Style.RESET_ALL} {Style.BRIGHT}{rule_id}{Style.RESET_ALL}{epss_str}: {res.get('description', '')}")
                 print(f"      {Fore.WHITE}at {file_path}{line_str}{Style.RESET_ALL}")
                 if res.get('resource'):
                     print(f"      {Fore.WHITE}resource: {res.get('resource')}{Style.RESET_ALL}")
@@ -521,6 +530,29 @@ def _print_cloud_tip() -> None:
     source = {'github': 'github-action', 'bitbucket': 'bitbucket-pipe'}.get(detect_platform(), 'cli')
     print(f"\n{Style.DIM}{TIP_TEXT}: {TIP_LINK_TEXT}, {cloud_url(source)}{Style.RESET_ALL}")
 
+def should_fail_on_unscanned_images(args, report_dict):
+    """Return whether unscanned container images should fail the scan."""
+    if not args.fail_on_unscanned_images:
+        return False
+
+    unscanned_images = report_dict.get("metadata", {}).get("unscanned_images", [])
+
+    if not unscanned_images:
+        return False
+
+    logger.error(
+        f"Build failed: {len(unscanned_images)} container image(s) could not be "
+        "scanned and --fail-on-unscanned-images specified."
+    )
+
+    for image in unscanned_images:
+        logger.error(
+            f"Image: {image['image']} | "
+            f"File: {image['file']} | "
+            f"Reason: {image['reason']}"
+        )
+
+    return True
 
 def should_fail(args, report_dict, results, baseline=None):
     if not args.fail_on or args.fail_on == 'never':
@@ -909,9 +941,17 @@ def main():
                 send_slack_notification(" | ".join(lines))
 
         # Determine Exit Code
-        if should_fail(args, report_dict, results, baseline_dict):
+        failed_on_findings = should_fail(
+            args, report_dict, results, baseline_dict
+        )
+
+        failed_on_unscanned_images = should_fail_on_unscanned_images(
+            args, report_dict
+        )
+
+        if failed_on_findings or failed_on_unscanned_images:
             _finish(started, 1)
-            
+
         _finish(started, 0)
         
     except Exception as e:

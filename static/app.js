@@ -1362,6 +1362,39 @@ function initApp() {
         }).join('');
     }
 
+    // EPSS (FIRST.org): probability, 0-1, that a CVE is exploited in the next
+    // 30 days. Shown next to severity; within a severity, highest first.
+    // Functions only: results can render before later statements in initApp run.
+    function hasEpss(f) {
+        return typeof f.epss_score === 'number';
+    }
+    function isNotableEpss(f) {
+        return hasEpss(f) && f.epss_score >= 0.1;  // matches EPSS_NOTABLE in scanner/epss.py
+    }
+    function formatEpssPct(value) {
+        const pct = value * 100;
+        if (pct >= 99.95 && value < 1) return '>99.9%';
+        return pct >= 1 ? `${pct.toFixed(1)}%` : `${pct.toFixed(2)}%`;
+    }
+    function byEpssDesc(a, b) {
+        return (hasEpss(b) ? b.epss_score : -1) - (hasEpss(a) ? a.epss_score : -1);
+    }
+    function renderEpssChip(f) {
+        if (!hasEpss(f)) return '<span class="cve-epss cve-epss-none" title="No EPSS score for this vulnerability">EPSS —</span>';
+        const notable = isNotableEpss(f);
+        return `<span class="cve-epss${notable ? ' cve-epss-notable' : ''}" title="EPSS: ${formatEpssPct(f.epss_score)} probability of exploitation in the next 30 days">EPSS ${formatEpssPct(f.epss_score)}</span>`;
+    }
+    function renderEpssDetail(f) {
+        if (!hasEpss(f)) return '';
+        const pctl = typeof f.epss_percentile === 'number'
+            ? ` · scores higher than ${(Math.floor(f.epss_percentile * 1000) / 10).toFixed(1)}% of all CVEs` : '';
+        const date = f.epss_date ? ` (${escapeHtml(f.epss_date)})` : '';
+        return `
+                                                            <div class="cve-detail-section">
+                                                                <strong>Exploit probability (<a href="https://www.first.org/epss/" target="_blank" rel="noopener noreferrer" class="remediation-link">EPSS</a>):</strong> ${formatEpssPct(f.epss_score)} chance of exploitation in the next 30 days${pctl}${date}
+                                                            </div>`;
+    }
+
     function renderContainerFindings(groups) {
         // Flatten all findings from groups
         const allFindings = [];
@@ -1392,11 +1425,13 @@ function initApp() {
             const severityCount = { 'Critical': 0, 'High': 0, 'Medium': 0, 'Low': 0 };
             const packages = new Set();
             let fixableCount = 0;
+            let notableEpssCount = 0;
 
             findings.forEach(f => {
                 severityCount[f.severity] = (severityCount[f.severity] || 0) + 1;
                 if (f.package) packages.add(f.package);
                 if (f.fix_version && f.fix_version !== 'N/A' && f.fix_version !== null) fixableCount++;
+                if (isNotableEpss(f)) notableEpssCount++;
             });
 
             const imageId = `image-${image.replace(/[^a-zA-Z0-9]/g, '-')}`;
@@ -1409,12 +1444,12 @@ function initApp() {
                         severityCount.Medium > 0 ? 'Medium' :
                             severityCount.Low > 0 ? 'Low' : '';
 
-            // Group findings by severity for display
+            // Group findings by severity for display, most likely exploited (EPSS) first
             const bySeverity = {
-                'Critical': findings.filter(f => f.severity === 'Critical'),
-                'High': findings.filter(f => f.severity === 'High'),
-                'Medium': findings.filter(f => f.severity === 'Medium'),
-                'Low': findings.filter(f => f.severity === 'Low')
+                'Critical': findings.filter(f => f.severity === 'Critical').sort(byEpssDesc),
+                'High': findings.filter(f => f.severity === 'High').sort(byEpssDesc),
+                'Medium': findings.filter(f => f.severity === 'Medium').sort(byEpssDesc),
+                'Low': findings.filter(f => f.severity === 'Low').sort(byEpssDesc)
             };
 
             // Determine which severity group to auto-expand (highest with findings)
@@ -1441,6 +1476,7 @@ function initApp() {
                         <div class="image-meta">
                             <span>📦 ${packages.size} packages affected</span>
                             ${fixableCount > 0 ? `<span class="fixable-notice">⚠️ Fix available for ${fixableCount} ${fixableCount === 1 ? 'issue' : 'issues'}</span>` : ''}
+                            ${notableEpssCount > 0 ? `<span class="epss-notice" title="EPSS (FIRST.org): probability of exploitation in the next 30 days">🎯 ${notableEpssCount} ${notableEpssCount === 1 ? 'CVE' : 'CVEs'} with EPSS ≥ 10%</span>` : ''}
                         </div>
                     </div>
                     <div class="image-card-content" id="${imageId}" style="display: none;">
@@ -1465,6 +1501,7 @@ function initApp() {
                                                 <div class="cve-item">
                                                     <div class="cve-summary" onclick="toggleCVE('${cveId}')">
                                                         <span class="cve-id">${escapeHtml(v.rule_id)}</span>
+                                                        ${renderEpssChip(v)}
                                                         <span class="cve-package">${escapeHtml(v.package)}@${escapeHtml(v.package_version)}${v.fix_version && v.fix_version !== 'N/A' && v.fix_version !== null ? ` → ${escapeHtml(v.fix_version)}` : ''}</span>
                                                         <span class="cve-short-desc">${v.description ? escapeHtml(v.description.substring(0, 60) + (v.description.length > 60 ? '...' : '')) : ''}</span>
                                                         <span class="cve-expand-icon" id="${cveId}-icon">▼</span>
@@ -1481,6 +1518,7 @@ function initApp() {
                     })()}</div>
                                                             </div>
                                                         ` : ''}
+                                                        ${renderEpssDetail(v)}
                                                         <div class="cve-detail-section">
                                                             <strong>Package:</strong> ${escapeHtml(v.package)}@${escapeHtml(v.package_version)}
                                                         </div>

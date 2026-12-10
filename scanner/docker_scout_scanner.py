@@ -20,6 +20,7 @@ import time
 from typing import List, Dict, Any, Tuple, Optional
 
 from scanner.base import Scanner, ScanResult
+from scanner.epss import set_epss
 from scanner.logs import format_duration
 from scanner.image_utils import (
     find_compose_files, 
@@ -209,9 +210,6 @@ def create_finding_dict(
         client_description += f"- **CVSS Score:** `{cvss_score}`\n"
     if kwargs.get('cvss_vector') and kwargs.get('cvss_vector') != 'N/A':
         client_description += f"- **CVSS Vector:** `{kwargs.get('cvss_vector')}`\n"
-    if kwargs.get('epss_score'):
-        epss_pct = float(kwargs.get('epss_percentile', 0)) * 100
-        client_description += f"- **EPSS Probability:** `{kwargs.get('epss_score')}` ({epss_pct:.1f}% percentile)\n"
     if kwargs.get('cwes'):
         cwe_str = ", ".join([f"`{c}`" for c in kwargs.get('cwes', []) if c])
         if cwe_str:
@@ -234,7 +232,7 @@ def create_finding_dict(
         for ref in [r for r in clean_refs if r][:3]:
             client_description += f"- [{ref}]({ref})\n"
     
-    return {
+    finding = {
         'file': file_path,
         'rule_id': rule_id,
         'rule_name': f"Vulnerability in {package_name}",
@@ -253,6 +251,9 @@ def create_finding_dict(
         'cvss_score': cvss_score,
         'occurrences': occurrences
     }
+    # EPSS is a field of its own (scanner/epss.py), not part of the description;
+    # the SARIF output Scout is run with has none, so parser.py looks it up.
+    return set_epss(finding, kwargs.get('epss_score'), kwargs.get('epss_percentile'), kwargs.get('epss_date'))
 
 
 # ============================================================================
@@ -328,6 +329,7 @@ class DockerScoutScanner(Scanner):
 
         findings = []
         extra_recommendations = []
+        unscanned: List[Dict[str, str]] = []
         auth_failed = False
         images_to_cleanup = set()  # Track images pulled during scan for cleanup
 
@@ -389,30 +391,51 @@ class DockerScoutScanner(Scanner):
         images_scanned = 0
         for index, (image, source_refs) in enumerate(all_images_map.items(), start=1):
             compose_file, primary_line = source_refs[0]
+            relative_file = os.path.relpath(compose_file, directory_path)
+
             unresolved = unresolved_image_reason(image)
             if unresolved:
-                logger.warning(f"Skipping image {image} ({os.path.relpath(compose_file, directory_path)}): {unresolved}")
+                logger.warning(f"Skipping image {image} ({relative_file}): {unresolved}")
+                unscanned.append({
+                    'image': image,
+                    'file': relative_file,
+                    'reason': unresolved,
+                })
                 continue
+
             # Check if image exists locally before scanning
             image_existed_before = check_image_exists(image)
-
-            relative_file = os.path.relpath(compose_file, directory_path)
 
             logger.info(f"Scanning image with Docker Scout ({index}/{len(all_images_map)}): "
                         f"{image} ({relative_file})")
             image_started = time.monotonic()
 
             try:
-                image_findings, image_auth_failed = scan_image(image, compose_file, directory_path, primary_line)
-                took = format_duration(time.monotonic() - image_started)
-                if len(source_refs) > 1:
-                    also_in = [
-                        {'file': os.path.relpath(f, directory_path), 'line': ln}
-                        for f, ln in source_refs[1:]
-                    ]
-                    for finding in image_findings:
-                        finding['also_in_files'] = also_in
-                findings.extend(image_findings)
+                image_findings, image_auth_failed, error_reason = scan_image(
+                    image, compose_file, directory_path, primary_line
+                )
+            except Exception as e:
+                image_findings = []
+                image_auth_failed = False
+                error_reason = str(e) or type(e).__name__
+                logger.warning(f"Failed to scan image {image}: {e}")
+
+            took = format_duration(time.monotonic() - image_started)
+
+            # Track for cleanup if image was pulled during scan and cleanup is enabled
+            if cleanup_enabled and not image_existed_before and check_image_exists(image):
+                images_to_cleanup.add(image)
+
+            if error_reason:
+                logger.warning(
+                    f"Could not scan image {image} ({relative_file}) "
+                    f"after {took}: {error_reason}"
+                )
+                unscanned.append({
+                    'image': image,
+                    'file': relative_file,
+                    'reason': error_reason,
+                })
 
                 if image_auth_failed:
                     # Scout's login is account-wide (its vulnerability DB,
@@ -420,26 +443,51 @@ class DockerScoutScanner(Scanner):
                     # would fail the same way -- stop here and let the
                     # caller fall back to Grype instead of retrying N times.
                     auth_failed = True
+
+                    for remaining_image, remaining_refs in list(
+                        all_images_map.items()
+                    )[index:]:
+                        remaining_file = remaining_refs[0][0]
+
+                        unscanned.append({
+                            'image': remaining_image,
+                            'file': os.path.relpath(
+                                remaining_file, directory_path
+                            ),
+                            'reason': (
+                                "not attempted: Docker Scout "
+                                "authentication failed for an earlier image"
+                            ),
+                        })
+
                     break
+
+            else:
+                if len(source_refs) > 1:
+                    also_in = [
+                        {'file': os.path.relpath(f, directory_path), 'line': ln}
+                        for f, ln in source_refs[1:]
+                    ]
+                    for finding in image_findings:
+                        finding['also_in_files'] = also_in
+
+                findings.extend(image_findings)
                 images_scanned += 1
 
                 if image_findings:
-                    logger.info(f"Scanned {image} in {took}: {len(image_findings)} vulnerabilities")
-                elif not image_auth_failed:
-                    logger.info(f"Scanned {image} in {took}: no vulnerabilities found or image unavailable")
+                    logger.info(
+                        f"Scanned {image} in {took}: "
+                        f"{len(image_findings)} vulnerabilities"
+                    )
+                else:
+                    logger.info(
+                        f"Scanned {image} in {took}: no vulnerabilities found"
+                    )
 
-                recommendation = get_image_recommendation(image)
-                if recommendation and recommendation not in extra_recommendations:
-                    extra_recommendations.append(recommendation)
-                    logger.info(f"Added recommendation for Bitnami image: {image}")
-
-                # Track for cleanup if image was pulled during scan and cleanup is enabled
-                if cleanup_enabled and not image_existed_before and check_image_exists(image):
-                    images_to_cleanup.add(image)
-
-            except Exception as e:
-                logger.warning(f"Failed to scan image {image}: {e}")
-                continue
+            recommendation = get_image_recommendation(image)
+            if recommendation and recommendation not in extra_recommendations:
+                extra_recommendations.append(recommendation)
+                logger.info(f"Added recommendation for Bitnami image: {image}")
 
         # Cleanup images that were pulled during scan
         if cleanup_enabled and images_to_cleanup:
@@ -450,11 +498,31 @@ class DockerScoutScanner(Scanner):
                 except Exception as e:
                     logger.warning(f"Failed to cleanup image {image}: {e}")
 
-        return ScanResult(findings=findings, extra_recommendations=extra_recommendations,
-                          auth_failed=auth_failed, images_scanned=images_scanned)
+        total = len(all_images_map)
+
+        if unscanned:
+            logger.warning(
+                f"Docker Scout scanned {images_scanned} of {total} image(s); "
+                f"{len(unscanned)} could not be scanned -- "
+                "their vulnerabilities are NOT in this report."
+            )
+
+        return ScanResult(
+            findings=findings,
+            extra_recommendations=extra_recommendations,
+            auth_failed=auth_failed,
+            unscanned_images=unscanned,
+            images_total=total,
+            images_scanned=images_scanned,
+        )
 
 
-def scan_image(image: str, compose_file: str, base_path: str, line: int = 0) -> Tuple[List[Dict[str, Any]], bool]:
+def scan_image(
+    image: str,
+    compose_file: str,
+    base_path: str,
+    line: int = 0
+) -> Tuple[List[Dict[str, Any]], bool, Optional[str]]:
     """
     Scan a Docker image with Docker Scout.
 
@@ -470,7 +538,8 @@ def scan_image(image: str, compose_file: str, base_path: str, line: int = 0) -> 
         line: Source line of the image's declaring key in compose_file (0 if unknown)
 
     Returns:
-        Tuple of (findings, auth_failed)
+        Tuple of (findings, auth_failed, error_reason).
+        error_reason is None when the image is successfully scanned.
     """
     findings = []
     
@@ -500,47 +569,92 @@ def scan_image(image: str, compose_file: str, base_path: str, line: int = 0) -> 
             logger.warning("Docker Scout needs a Docker Hub login to access its vulnerability database. "
                            "Set DOCKER_HUB_USERNAME and DOCKER_HUB_PASSWORD, or use CONTAINER_SCANNER=grype "
                            f"(no login needed). Skipping Docker Scout scan for: {image}")
-            return findings, True
+            return findings, True, "Docker Hub authentication required"
 
         # 2. Check for other errors in output (missing image, pull failures, etc.)
-        if result.stdout.strip().startswith('ERROR') or 'MANIFEST_UNKNOWN' in result.stdout:
-            error_msg = result.stdout.split('\n')[0] if '\n' in result.stdout else result.stdout[:200]
+        output = result.stdout.strip()
+
+        if output.startswith('ERROR') or 'MANIFEST_UNKNOWN' in output:
+            error_msg = output.splitlines()[0][:200]
             logger.warning(f"Docker Scout error for image {image}: {error_msg}")
-            return findings, False
-        
+            return findings, False, error_msg
+
         # 3. Handle non-zero exit code (with --exit-code, it means findings or real error)
-        if result.returncode != 0 and not result.stdout.strip():
-            # If stdout is empty and return code is non-zero, it's likely a real failure
+        if result.returncode not in (0, 2):
             message = f"Docker Scout failed for image {image} (exit code {result.returncode})"
-            if result.stderr:
-                # Truncate stderr for cleaner output but keep the important part
-                message += f": {result.stderr.strip().split(chr(10))[0]}"
+            details = result.stderr.strip() or output
+
+            if details:
+                # Truncate error output for cleaner logs.
+                message += f": {details.splitlines()[0][:200]}"
+
             logger.warning(message)
-            return findings, False
-        
+            return findings, False, message
+
+        if not output:
+            reason = "Docker Scout returned empty output"
+            logger.warning(f"Failed to scan image {image}: {reason}")
+            return findings, False, reason
+
         # 4. Parse successful output
-        if result.stdout.strip():
-            try:
-                scout_data = json.loads(result.stdout)
-                findings = parse_docker_scout_output(scout_data, image, compose_file, base_path, line)
-            except json.JSONDecodeError as e:
-                # Fallback check for text output
-                if "Analyzing image" in result.stdout or "Target" in result.stdout:
-                    logger.info(f"Docker Scout returned text instead of JSON for {image}. Trying fallback parser...")
-                    findings = parse_text_output(result.stdout, image, compose_file, base_path, line)
-                else:
-                    logger.warning(f"Failed to parse Docker Scout output for {image}: {e}")
-        
-        if result.stderr and ("error" in result.stderr.lower() and "Available version" not in result.stderr):
+        try:
+            scout_data = json.loads(output)
+
+            if not isinstance(scout_data, dict):
+                reason = "Invalid Docker Scout output format"
+                logger.warning(f"Failed to scan image {image}: {reason}")
+                return findings, False, reason
+
+            is_sarif = (
+                '$schema' in scout_data
+                and isinstance(scout_data.get('runs'), list)
+            )
+            is_native = isinstance(
+                scout_data.get('vulnerabilities'), list
+            )
+
+            if not is_sarif and not is_native:
+                reason = "Unrecognized Docker Scout output format"
+                logger.warning(f"Failed to scan image {image}: {reason}")
+                return findings, False, reason
+
+            findings = parse_docker_scout_output(
+                scout_data, image, compose_file, base_path, line
+            )
+
+        except json.JSONDecodeError as e:
+            # Fallback check for text output
+            if result.returncode == 2 and (
+                "Analyzing image" in output or "Target" in output
+            ):
+                logger.info(
+                    f"Docker Scout returned text instead of JSON for "
+                    f"{image}. Trying fallback parser..."
+                )
+                findings = parse_text_output(
+                    output, image, compose_file, base_path, line
+                )
+            else:
+                reason = f"Failed to parse Docker Scout output: {e}"
+                logger.warning(f"{reason} for {image}")
+                return findings, False, reason
+
+        if result.stderr and (
+            "error" in result.stderr.lower()
+            and "Available version" not in result.stderr
+        ):
             # Log real errors from stderr that aren't just update notifications
             logger.warning(f"Docker Scout stderr: {result.stderr.strip()}")
-    
+
     except subprocess.TimeoutExpired:
         logger.warning(f"Timeout scanning image: {image}")
+        return findings, False, "Image scan timed out"
+
     except Exception as e:
         logger.warning(f"Error scanning image {image}: {e}")
-    
-    return findings, False
+        return findings, False, str(e) or type(e).__name__
+
+    return findings, False, None
 
 
 def parse_sarif_format(sarif_data: Dict[str, Any], image: str, compose_file: str, base_path: str, line: int = 0) -> List[Dict[str, Any]]:
@@ -612,7 +726,8 @@ def parse_sarif_format(sarif_data: Dict[str, Any], image: str, compose_file: str
     
     except Exception as e:
         logger.error(f"Error parsing SARIF format: {e}", exc_info=True)
-    
+        raise
+
     return findings
 
 
@@ -694,7 +809,8 @@ def parse_docker_scout_output(scout_data: Dict[str, Any], image: str, compose_fi
     
     except Exception as e:
         logger.error(f"Error parsing Docker Scout output: {e}", exc_info=True)
-    
+        raise
+
     return findings
 
 # ============================================================================
@@ -749,8 +865,9 @@ def normalize_docker_scout_finding(vuln: Dict[str, Any], package: Dict[str, Any]
     cvss_vector = cvss_score_data.get('vectorString') or cvss_score_data.get('vector', 'N/A') if isinstance(cvss_score_data, dict) else 'N/A'
     
     # Extract EPSS and CWE
-    epss_score = vuln.get('epss', {}).get('score')
-    epss_percentile = vuln.get('epss', {}).get('percentile')
+    epss = vuln.get('epss') if isinstance(vuln.get('epss'), dict) else {}
+    epss_score = epss.get('score')
+    epss_percentile = epss.get('percentile')
     
     cwes = vuln.get('cwe', [])
     if cwes and isinstance(cwes[0], dict):

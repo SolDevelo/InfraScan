@@ -57,6 +57,7 @@ jobs:
 | `out` | _(auto)_ | Output file path, relative to the repository root. When empty, set to `infrascan-report.html` / `infrascan-report.json` if `format` is `html` / `json` |
 | `framework` | `smart` | `smart`, `auto`, `terraform`, `kubernetes`, `cloudformation`, `helm`, `ansible`, `all` |
 | `fail-on` | `never` | Exit-code-1 threshold: `never`, `any`, `high_critical`, `grade_a`–`grade_f`, `priority_critical`–`priority_info`, `new_any`, `new_high_critical`, `new_critical`. `new_*` count only findings not in the baseline (i.e. added by the PR) and are skipped when there is no baseline, e.g. on the default branch |
+| `fail-on-unscanned-images` | `false` | Exit with code 1 if any container image could not be scanned. The report is still generated. Works independently of `fail-on`. Intentionally ignored images do not count |
 | `github-token` | `github.token` | Token for PR comments. Defaults to the built-in token, so there is no need to pass `secrets.GITHUB_TOKEN` |
 | `pr-comment` | `true` | Post or update a PR comment on pull requests |
 | `step-summary` | `true` | Write scan results to the step summary |

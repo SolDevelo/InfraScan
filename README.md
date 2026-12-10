@@ -126,6 +126,9 @@ infrascan --scanner comprehensive --fail-on high_critical
 # Fail if the overall grade is C or worse
 infrascan --fail-on grade_c
 
+# Fail if any container image could not be scanned
+infrascan --scanner containers --fail-on-unscanned-images
+
 # Force a specific framework
 infrascan --framework kubernetes --scanner comprehensive
 
@@ -162,6 +165,7 @@ Scanners can be combined with a comma, e.g. `--scanner regex,containers`.
 | `--download-external-modules` | Allow Checkov to download external Terraform modules. |
 | `--traffic-profile` | `auto`, `small`, `medium` or `large`. Default: `auto`. See [Traffic profiles](#traffic-profiles). |
 | `--fail-on` | Exit with code 1 when the result matches or is worse than the threshold: `any`, `high_critical`, `grade_a` … `grade_f`, `priority_critical` … `priority_info`. `new_any`, `new_high_critical` and `new_critical` count only findings absent from `--baseline` (in CI: those added by the PR) and are skipped without one. Default: `never`. |
+| `--fail-on-unscanned-images` | Exit with code 1 if any container image could not be scanned. The report is still generated. Works independently of `--fail-on` and excludes intentionally ignored images. Disabled by default (warning only). |
 | `--baseline` | Path to an earlier InfraScan JSON result to compare against (cost and finding deltas). |
 | `--baseline-out` | Write the current result as JSON for use as a future baseline, regardless of `--format`. |
 | `--alert-on` | Severity threshold for PR comments and annotations: `critical`, `high`, `medium`, `low`, `any_new` or `none`. Default: `any_new`. |
@@ -309,6 +313,12 @@ infrascan --framework ansible -f playbooks/ -f roles/
 - Docker Hub: set `DOCKER_HUB_USERNAME` and `DOCKER_HUB_PASSWORD`. A Docker Hub entry in the container's Docker config (`$DOCKER_CONFIG/config.json`) also counts.
 - Amazon ECR: ECR images are detected and authenticated with `aws ecr get-login-password`, which requires AWS credentials in the container's environment.
 - Other registries: the container needs a Docker config with credentials for the registry, e.g. mounted and pointed to with `DOCKER_CONFIG`.
+
+**Exploit probability (EPSS).** Every container vulnerability carries its [EPSS](https://www.first.org/epss/) score from FIRST.org: the probability (0–1) that the CVE is exploited in the next 30 days, with its percentile among all CVEs and the date of the EPSS data. Severity says how bad a vulnerability would be; EPSS says how likely it is to be used, and most Critical and High CVEs in a typical image score well under 1%. Within each severity, InfraScan lists the CVEs with the highest EPSS first, in the console output, PR comment, annotations and HTML report, and shows the score next to each one (the HTML report also counts CVEs with EPSS of 10% or more per image). Grades and `--fail-on` still use severity only.
+
+- With Grype the score comes from Grype's vulnerability database, so no extra request is made.
+- Docker Scout's output has no EPSS, so its CVE IDs (and nothing else) are looked up in FIRST.org's public API (`api.first.org`). Set `EPSS_LOOKUP=false` to skip the lookup, e.g. on runners without internet access; those findings then have no EPSS.
+- In `--format json`, each container finding has `epss_score` and `epss_percentile` (numbers from 0 to 1) and `epss_date` (`YYYY-MM-DD`), all `null` when no score is known.
 
 **Unscannable images.** An image that cannot be pulled (unreachable registry, missing credentials, nonexistent tag) is listed with the reason in the console output, PR comment and CI report instead of being counted as clean.
 

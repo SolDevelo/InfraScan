@@ -33,7 +33,6 @@ PARENT = """
     "body",
     [
         DIRECT_DEPENDENCIES,
-        PARENT,
         "<profiles><profile>"
         + DIRECT_DEPENDENCIES
         + "</profile></profiles>",
@@ -158,3 +157,17 @@ def test_scanner_reports_empty_maven_inventory(
         and entry["file"] == "pom.xml"
         for entry in result.dependency_coverage
     )
+
+
+def test_empty_inventory_with_parent_only_is_complete(tmp_path):
+    manifest = tmp_path / "pom.xml"
+    manifest.write_text(
+        "<project>" + PARENT + "</project>",
+        encoding="utf-8",
+    )
+
+    reasons = check_maven_empty_results(
+        str(manifest), {"results": []}
+    )
+
+    assert reasons == []

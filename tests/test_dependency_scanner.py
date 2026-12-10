@@ -1653,3 +1653,265 @@ def test_dependency_scanner_partial_gradle_build(tmp_path):
     assert coverage["status"] == "partial"
     assert "org.example:library:1.0" in coverage["reason"]
     assert "Transitive dependencies were not checked" in coverage["reason"]
+
+@pytest.mark.parametrize("returncode", [0, 128])
+@pytest.mark.parametrize(
+    "body",
+    [
+        "",
+        "<dependencies/>",
+        (
+            "<parent><groupId>org.example</groupId>"
+            "<artifactId>parent</artifactId><version>1.0</version></parent>"
+        ),
+        (
+            "<dependencyManagement><dependencies><dependency>"
+            "<groupId>org.example</groupId><artifactId>library</artifactId>"
+            "<version>1.0</version>"
+            "</dependency></dependencies></dependencyManagement>"
+        ),
+        "<modules><module>child</module></modules>",
+    ],
+)
+def test_empty_maven_pom_is_scanned(tmp_path, returncode, body):
+    manifest = tmp_path / "pom.xml"
+    manifest.write_text(
+        '<project xmlns="http://maven.apache.org/POM/4.0.0">'
+        + body + "</project>",
+        encoding="utf-8",
+    )
+    completed = subprocess.CompletedProcess(
+        args=[],
+        returncode=returncode,
+        stdout='{"results": []}' if returncode == 0 else "",
+        stderr="No package sources found" if returncode == 128 else "",
+    )
+
+    with patch(
+        "scanner.dependency_scanner.is_osv_available", return_value=True
+    ), patch(
+        "scanner.dependency_scanner.subprocess.run", return_value=completed
+    ) as mock_run:
+        result = DependencyScanner().scan(str(tmp_path))
+
+    assert result.findings == []
+    assert result.dependency_manifests_total == 1
+    assert result.dependency_manifests_scanned == 1
+    assert result.dependency_coverage == []
+    mock_run.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "<project><dependencies><dependency/></dependencies></project>",
+        "<project><profiles><profile><dependencies><dependency/>"
+        "</dependencies></profile></profiles></project>",
+        "<project>",
+        "",
+        "<not-a-project/>",
+        "<!DOCTYPE project><project/>",
+    ],
+)
+def test_maven_exit_128_does_not_hide_invalid_coverage(tmp_path, content):
+    manifest = tmp_path / "pom.xml"
+    manifest.write_text(content, encoding="utf-8")
+    completed = subprocess.CompletedProcess(
+        args=[], returncode=128, stdout="", stderr="No package sources found"
+    )
+    with patch(
+        "scanner.dependency_scanner.subprocess.run", return_value=completed
+    ):
+        with pytest.raises(DependencyScanError):
+            run_osv_scan(str(manifest))
+
+
+@pytest.mark.parametrize(
+    "diagnostics",
+    [
+        "Failed to merge parents",
+        "Failed to resolve Maven dependencies",
+        "Failed to parse manifest",
+        "Network request failed",
+        "Error during extraction",
+        "Unexpected scanner failure",
+    ],
+)
+def test_maven_exit_128_preserves_scanner_errors(tmp_path, diagnostics):
+    manifest = tmp_path / "pom.xml"
+    manifest.write_text("<project/>", encoding="utf-8")
+    completed = subprocess.CompletedProcess(
+        args=[], returncode=128, stdout="",
+        stderr=(diagnostics if diagnostics == "Unexpected scanner failure"
+                else diagnostics + "\nNo package sources found"),
+    )
+    with patch(
+        "scanner.dependency_scanner.subprocess.run", return_value=completed
+    ):
+        with pytest.raises(DependencyScanError):
+            run_osv_scan(str(manifest))
+
+
+def test_gradle_exit_128_remains_an_error(tmp_path):
+    manifest = tmp_path / "gradle.lockfile"
+    manifest.touch()
+    completed = subprocess.CompletedProcess(
+        args=[], returncode=128, stdout="", stderr="No package sources found"
+    )
+    with patch(
+        "scanner.dependency_scanner.subprocess.run", return_value=completed
+    ):
+        with pytest.raises(DependencyScanError):
+            run_osv_scan(str(manifest))
+
+
+def test_empty_maven_batch_is_retried_individually(tmp_path):
+    for name in ("first", "second"):
+        module = tmp_path / name
+        module.mkdir()
+        (module / "pom.xml").write_text("<project/>", encoding="utf-8")
+    completed = subprocess.CompletedProcess(
+        args=[], returncode=128, stdout="", stderr="No package sources found"
+    )
+    with patch(
+        "scanner.dependency_scanner.is_osv_available", return_value=True
+    ), patch(
+        "scanner.dependency_scanner.subprocess.run", return_value=completed
+    ) as mock_run:
+        result = DependencyScanner().scan(str(tmp_path))
+    assert result.findings == []
+    assert result.dependency_manifests_total == 2
+    assert result.dependency_manifests_scanned == 2
+    assert result.dependency_coverage == []
+    assert mock_run.call_count == 3
+
+
+def test_empty_maven_fallback_preserves_partial_coverage(tmp_path):
+    manifest = tmp_path / "pom.xml"
+    manifest.write_text("<project/>", encoding="utf-8")
+    failed = subprocess.CompletedProcess(
+        args=[], returncode=128, stdout="",
+        stderr="Failed to merge parents\nNo package sources found",
+    )
+    fallback = subprocess.CompletedProcess(
+        args=[], returncode=128, stdout="", stderr="No package sources found"
+    )
+    with patch(
+        "scanner.dependency_scanner.is_osv_available", return_value=True
+    ), patch(
+        "scanner.dependency_scanner.subprocess.run", side_effect=[failed, fallback]
+    ):
+        result = DependencyScanner().scan(str(tmp_path))
+    assert result.dependency_manifests_scanned == 1
+    assert len(result.dependency_coverage) == 1
+    coverage = result.dependency_coverage[0]
+    assert coverage["status"] == "partial"
+    assert "Dependency resolution failed" in coverage["reason"]
+    assert "Transitive dependencies were not checked" in coverage["reason"]
+
+
+def test_declared_maven_dependencies_with_empty_inventory(tmp_path):
+    manifest = tmp_path / "pom.xml"
+    manifest.write_text(
+        "<project><dependencies><dependency>"
+        "<groupId>org.example</groupId><artifactId>library</artifactId>"
+        "<version>1.0</version></dependency></dependencies></project>",
+        encoding="utf-8",
+    )
+    completed = subprocess.CompletedProcess(
+        args=[], returncode=0, stdout='{"results": []}', stderr=""
+    )
+    with patch(
+        "scanner.dependency_scanner.is_osv_available", return_value=True
+    ), patch(
+        "scanner.dependency_scanner.subprocess.run", return_value=completed
+    ):
+        result = DependencyScanner().scan(str(tmp_path))
+    assert result.dependency_manifests_scanned == 1
+    assert len(result.dependency_coverage) == 1
+    assert result.dependency_coverage[0]["status"] == "partial"
+    assert "declared dependencies" in result.dependency_coverage[0]["reason"]
+
+
+def test_maven_batch_with_six_empty_modules(tmp_path):
+    parent = (
+        "<parent><groupId>org.example</groupId>"
+        "<artifactId>parent</artifactId><version>1.0</version></parent>"
+    )
+    dependency = (
+        "<dependencies><dependency><groupId>org.example</groupId>"
+        "<artifactId>library</artifactId><version>1.0</version>"
+        "</dependency></dependencies>"
+    )
+    sources = []
+    for index in range(22):
+        module = tmp_path / f"module-{index:02}"
+        module.mkdir()
+        manifest = module / "pom.xml"
+        manifest.write_text(
+            "<project>" + parent + (dependency if index < 16 else "")
+            + "</project>",
+            encoding="utf-8",
+        )
+        if index < 16:
+            sources.append({
+                "source": {"path": str(manifest), "type": "lockfile"},
+                "packages": [{"package": {
+                    "name": "org.example:library",
+                    "version": "1.0",
+                    "ecosystem": "Maven",
+                }}],
+            })
+
+    batch = subprocess.CompletedProcess(
+        args=[], returncode=0, stdout=json.dumps({"results": sources}), stderr=""
+    )
+    empty = subprocess.CompletedProcess(
+        args=[], returncode=128, stdout="", stderr="No package sources found"
+    )
+    with patch(
+        "scanner.dependency_scanner.is_osv_available", return_value=True
+    ), patch(
+        "scanner.dependency_scanner.subprocess.run", side_effect=[batch] + [empty] * 6
+    ) as mock_run:
+        result = DependencyScanner().scan(str(tmp_path))
+
+    assert result.findings == []
+    assert result.dependency_manifests_total == 22
+    assert result.dependency_manifests_scanned == 22
+    assert result.dependency_coverage == []
+    assert mock_run.call_count == 7
+
+
+def test_maven_parent_only_pom_keeps_inherited_vulnerability(tmp_path):
+    manifest = tmp_path / "pom.xml"
+    manifest.write_text(
+        "<project><parent><groupId>org.example</groupId>"
+        "<artifactId>parent</artifactId><version>1.0</version>"
+        "</parent></project>",
+        encoding="utf-8",
+    )
+    data = {"results": [{
+        "source": {"path": str(manifest), "type": "lockfile"},
+        "packages": [{
+            "package": {
+                "name": "org.example:library", "version": "1.0", "ecosystem": "Maven"
+            },
+            "vulnerabilities": [{"id": "TEST-2026-1", "summary": "Test vulnerability"}],
+            "groups": [{"ids": ["TEST-2026-1"], "max_severity": "8.0"}],
+        }],
+    }]}
+    completed = subprocess.CompletedProcess(
+        args=[], returncode=1, stdout=json.dumps(data), stderr=""
+    )
+    with patch(
+        "scanner.dependency_scanner.is_osv_available", return_value=True
+    ), patch(
+        "scanner.dependency_scanner.subprocess.run", return_value=completed
+    ):
+        result = DependencyScanner().scan(str(tmp_path))
+
+    assert result.dependency_manifests_scanned == 1
+    assert result.dependency_coverage == []
+    assert len(result.findings) == 1
+    assert result.findings[0]["package"] == "org.example:library"

@@ -69,12 +69,24 @@ from scanner.dependency_scanner import (
     DependencyScanner,
     is_java_manifest,
 )
-from scanner.image_utils import docker_hub_credentials_available
+from scanner.image_utils import (
+    docker_hub_credentials_available,
+    find_compose_files,
+    find_kubernetes_files,
+    filter_container_files,
+    extract_images_from_compose,
+    extract_images_from_kubernetes,
+    drop_ignored_images,
+)
+from scanner.base import ScanResult
+from scanner.epss import enrich_with_epss, epss_sort_value
 
 CHECKOV_SCANNER = CheckovScanner()
 DOCKER_SCOUT_SCANNER = DockerScoutScanner()
 GRYPE_SCANNER = GrypeScanner()
 DEPENDENCY_SCANNER = DependencyScanner()
+
+_CONTAINER_SEVERITY_ORDER = {'critical': 4, 'high': 3, 'medium': 2, 'low': 1, 'info': 0}
 
 # Get container scanner preference from environment
 def get_container_scanner():
@@ -401,6 +413,41 @@ def resolve_included_paths(
 
     return list(set(resolved_files))
 
+def _unscanned_container_result(path, files, reason):
+    """Record discovered images when the container scanner cannot run."""
+    if files:
+        compose_files, k8s_files = filter_container_files(files)
+    else:
+        compose_files = find_compose_files(path)
+        k8s_files = find_kubernetes_files(path)
+
+    images = {}
+
+    for file in compose_files:
+        for image, line in extract_images_from_compose(file, path):
+            images.setdefault(image, file)
+
+    for file in k8s_files:
+        for image, line in extract_images_from_kubernetes(file):
+            images.setdefault(image, file)
+
+    images = drop_ignored_images(images)
+
+    unscanned = [
+        {
+            "image": image,
+            "file": os.path.relpath(file, path),
+            "reason": reason,
+        }
+        for image, file in images.items()
+    ]
+
+    return ScanResult(
+        unscanned_images=unscanned,
+        images_total=len(images),
+        images_scanned=0,
+    )
+
 def scan_directory(path, scanner_type='regex', framework='terraform', download_external_modules=False, included_paths=None, scan_info=None):
     """
     Scan a directory for IaC issues.
@@ -664,8 +711,18 @@ def scan_directory(path, scanner_type='regex', framework='terraform', download_e
                     _record_coverage(grype_result)
                 except Exception as e:
                     logger.warning(f"Grype scan failed: {e}")
+                    _record_coverage(
+                        _unscanned_container_result(
+                            path, resolved_files, f"Grype scan failed: {e}"
+                        )
+                    )
             else:
                 logger.warning("Grype is not installed. See https://github.com/anchore/grype for installation")
+                _record_coverage(
+                    _unscanned_container_result(
+                        path, resolved_files, "Grype is not available"
+                    )
+                )
         else:  # docker-scout (default)
             if DOCKER_SCOUT_SCANNER.is_available():
                 try:
@@ -680,12 +737,18 @@ def scan_directory(path, scanner_type='regex', framework='terraform', download_e
                             logger.info(f"Grype scan completed with {len(grype_result.findings)} findings.")
                         except Exception as grype_e:
                             logger.warning(f"Grype fallback failed: {grype_e}")
+                            _record_coverage(scout_result)
                     else:
                         results.extend(scout_result.findings)
                         extra_recommendations.extend(scout_result.extra_recommendations)
                         _record_coverage(scout_result)
                 except Exception as e:
                     logger.warning(f"Docker Scout scan failed: {e}")
+                    _record_coverage(
+                        _unscanned_container_result(
+                            path, resolved_files, f"Docker Scout scan failed: {e}"
+                        )
+                    )
             elif GRYPE_SCANNER.is_available():
                 logger.info("Docker Scout is not installed, falling back to Grype scanner...")
                 try:
@@ -695,8 +758,20 @@ def scan_directory(path, scanner_type='regex', framework='terraform', download_e
                     logger.info(f"Grype scan completed with {len(grype_result.findings)} findings.")
                 except Exception as grype_e:
                     logger.warning(f"Grype fallback failed: {grype_e}")
+                    _record_coverage(
+                        _unscanned_container_result(
+                            path, resolved_files, f"Grype fallback failed: {grype_e}"
+                        )
+                    )
             else:
                 logger.warning("Docker Scout is not installed. See https://docs.docker.com/scout/ for installation")
+                _record_coverage(
+                    _unscanned_container_result(
+                        path, resolved_files,
+                        "Neither Docker Scout nor Grype is available"
+                    )
+                )
+        results[findings_before:] = prioritize_container_findings(results[findings_before:])
         _log_stage_done("Container image scan", stage_started, len(results) - findings_before)
 
     # Run Java dependency vulnerability scanner
@@ -759,6 +834,18 @@ def scan_directory(path, scanner_type='regex', framework='terraform', download_e
     results = [r for r in results if not is_excluded(r.get('file', ''))]
 
     return results, resource_count, extra_recommendations
+
+def prioritize_container_findings(findings):
+    """Add EPSS to container findings (scanner/epss.py) and order them worst
+    severity first, and within a severity the CVEs most likely to be
+    exploited (highest EPSS) first. The text report, PR comments and JSON all
+    keep this order."""
+    if not findings:
+        return findings
+    enrich_with_epss(findings)
+    return sorted(findings, key=lambda f: (-_CONTAINER_SEVERITY_ORDER.get(str(f.get('severity', '')).lower(), 0),
+                                           epss_sort_value(f)))
+
 
 def _log_stage_done(stage, started, finding_count, detail=None):
     """`<stage> finished in 1m 05s: 12 finding(s)`, so the slow stage stands out in CI logs."""
