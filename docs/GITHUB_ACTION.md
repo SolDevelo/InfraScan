@@ -52,7 +52,7 @@ jobs:
 |---|---|---|
 | `directory` | `.` | Directory to scan, relative to the repository root |
 | `exclude` | _(none)_ | Comma-separated paths to leave out, e.g. `docs,tests,examples`. A name without a slash matches at any depth (like `.gitignore`), one with a slash is relative to `directory`; `*` and `?` work. Also applied to the base-branch baseline scan, so the delta compares like with like |
-| `scanner` | `comprehensive` | `regex`, `checkov`, `containers`, or `comprehensive` |
+| `scanner` | `comprehensive` | `regex`, `checkov`, `containers`, `dependencies`, or `comprehensive` |
 | `format` | `text` | `text`, `json`, or `html` |
 | `out` | _(auto)_ | Output file path, relative to the repository root. When empty, set to `infrascan-report.html` / `infrascan-report.json` if `format` is `html` / `json` |
 | `framework` | `smart` | `smart`, `auto`, `terraform`, `kubernetes`, `cloudformation`, `helm`, `ansible`, `all` |
@@ -102,11 +102,11 @@ on:
 
 With `pr-comment: true` (the default), a comment is posted on every pull request, including when nothing new was found, so the team can confirm the scan ran. Later runs update the same comment. It contains:
 
-1. **Grade table**: grade and finding counts for Overall, Security, Cost and Containers.
+1. **Grade table**: grade and finding counts for Overall, Security, Cost, Containers and Dependencies, when applicable.
 2. **Grade change**: when the overall grade drops against the baseline, the title shows it (e.g. `B→C ⚠️`).
 3. **Unscanned images**: a warning line when some container images could not be scanned.
 4. **Infrastructure cost**: the current estimate; with a baseline, a Baseline / This PR / Delta table.
-5. **New findings**: IaC findings and container CVEs in one table, sorted by severity (CRITICAL, HIGH, MEDIUM, LOW, INFO; IaC before containers within a severity), limited to `max-pr-findings` entries.
+5. **New findings**: IaC findings, container CVEs and Java dependency vulnerabilities in one table, sorted by severity (CRITICAL, HIGH, MEDIUM, LOW, INFO; IaC before containers within a severity), limited to `max-pr-findings` entries.
 
 On push events there is no pull request, so no comment is posted. All findings and savings opportunities are in the step summary.
 
@@ -195,14 +195,14 @@ Annotations are limited to 10 per level (error, warning, notice), GitHub's own p
 
 ## Baseline / cost delta
 
-The action manages the baseline itself (`auto-baseline: true`). On every push to the default branch it saves that scan as the baseline for its commit (cache key `infrascan-<branch>-<sha>`). On every PR it:
+The action manages the baseline itself (`auto-baseline: true`). On every push to the default branch it saves that scan as the baseline for its commit (cache key `infrascan-baseline-v2-<scanner>-<branch>-<sha>`). On every PR it:
 
-1. Restores a cached baseline JSON keyed by base branch name and base commit SHA (`infrascan-<base_ref>-<base.sha>`).
+1. Restores a cached baseline JSON keyed by base branch name and base commit SHA (`infrascan-baseline-v2-<scanner>-<base_ref>-<base.sha>`).
 2. If there is no cache entry (the default branch was not scanned at that commit, e.g. because the workflow does not run on `push`), scans the base branch once to create the baseline. If that is not possible (`directory` does not exist on the base branch, e.g. because an earlier step generates it, or the scan fails), the action logs a warning and scans the PR without a baseline instead of failing the job.
 3. Runs the main scan with `--baseline` pointing at that result.
 4. Caches a base-branch scan from step 2 for later runs of the same PR. GitHub lets a PR read only caches saved by the default branch or by that PR, so running the workflow on `push` to the default branch is what lets every PR skip step 2.
 
-The cache key is based on the base branch commit, not on the PR's files, so the baseline is always a scan of the branch being merged into and is refreshed whenever that branch gets new commits.
+The baseline cache key includes the baseline schema version, selected scanner, base branch and commit. Older cache namespaces are not restored. When an exact commit cache is unavailable, the action may restore an earlier baseline from the same namespace and branch.
 
 The [minimal workflow](#minimal-workflow) above already uses this. To manage the baseline yourself, pass `baseline` (which takes precedence over the automatic one) and, optionally, turn the automatic one off:
 
@@ -212,6 +212,39 @@ The [minimal workflow](#minimal-workflow) above already uses this. To manage the
     auto-baseline: 'false'
     baseline: /path/to/your/baseline.json
 ```
+
+---
+
+## Java dependency scanning
+
+Java dependency scanning is enabled by default with `comprehensive`.
+To scan only Java dependencies:
+
+```yaml
+- uses: soldevelo/infrascan@v1
+  with:
+    scanner: dependencies
+    format: html
+    out: infrascan-report.html
+    fail-on: new_high_critical
+```
+
+Dependency findings participate in PR comments, step summaries,
+inline annotations and baseline comparisons.
+
+Maven resolution uses OSV-Scanner without executing Maven.
+Gradle lockfiles provide resolved versions; supported build files
+and version catalogs provide direct-only coverage without a lockfile.
+
+Resolution failures and incomplete coverage are reported explicitly.
+Network failures alone do not fail the job.
+
+Refresh explicit baselines created before dependency scanning was
+introduced.
+
+See [Java dependency scanning](../README.md#java-dependency-scanning)
+for supported manifests, offline fallback, Gradle dependency locking
+and current limitations.
 
 ---
 
@@ -226,6 +259,7 @@ Trigger patterns per scanner (extended regex, matched against `git diff --name-o
 | `regex` | `\.tf$`, `\.tfvars$`, `\.hcl$` |
 | `checkov` | `\.tf$`, `\.tfvars$`, `\.hcl$`, `\.ya?ml$`, `\.json$`, `\.template$` |
 | `containers` | `(^|/)Dockerfile(\.[^/]+)?$`, `(^|/)docker-compose[^/]*\.ya?ml$`, `(^|/)compose\.ya?ml$` |
+| `dependencies` | `pom.xml`, `gradle.lockfile`, `build.gradle`, `build.gradle.kts`, `gradle/libs.versions.toml` (at any depth) |
 | `comprehensive` | All of the above |
 
 On `push` events the check is not run and the scan always runs.
