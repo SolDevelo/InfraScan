@@ -62,47 +62,54 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
     });
 
     // ── Helpers ───────────────────────────────────────────────────────────────
-    const SEV_FG = {Critical:'#B91C1C',High:'#C2410C',Medium:'#B45309',Low:'#475569',Info:'#64748B'};
-    const SEV_BG = {Critical:'#FEE2E2',High:'#FFEDD5',Medium:'#FEF3C7',Low:'#F1F5F9',Info:'#F8FAFC'};
+    // Colours: InfraScan Cloud's light theme (web/src/index.css), as in the HTML report's style.css.
+    const SEV_FG = {Critical:'#b4232b',High:'#a34a06',Medium:'#765700',Low:'#1d5db8',Info:'#4f5968'};
+    const SEV_BG = {Critical:'#fdecec',High:'#fef1e6',Medium:'#fdf6dc',Low:'#eaf2fe',Info:'#f0f2f5'};
+    const SEV_BD = {Critical:'#f3bfc2',High:'#f6cba8',Medium:'#ebd891',Low:'#bcd4f7',Info:'#cbd2db'};
     const sevBadge = (s) =>
-        `<span style="display:inline-block;padding:1px 7px;border-radius:99px;font-size:0.7rem;font-weight:700;background:${SEV_BG[s]||'#F1F5F9'};color:${SEV_FG[s]||'#475569'};">${esc(s)}</span>`;
+        `<span style="display:inline-block;padding:1px 6px;border:1px solid ${SEV_BD[s]||'#cbd2db'};border-radius:4px;font-size:0.66rem;font-weight:600;letter-spacing:.04em;white-space:nowrap;background:${SEV_BG[s]||'#f0f2f5'};color:${SEV_FG[s]||'#4f5968'};">${esc(String(s || 'Info').toUpperCase())}</span>`;
+    const sevCount = (s, n) =>
+        `<span style="display:inline-block;padding:0 6px;margin:2px 4px 0 0;border:1px solid ${SEV_BD[s]};border-radius:4px;font-size:0.66rem;font-weight:600;white-space:nowrap;background:${SEV_BG[s]};color:${SEV_FG[s]};">${n} ${s.toLowerCase()}</span>`;
 
-    const GRADE_COLOR = {A:'#059669',B:'#2563EB',C:'#D97706',D:'#EF4444',F:'#B91C1C'};
-    const gc = (l) => GRADE_COLOR[l] || '#64748B';
+    const GRADE_COLOR = {A:'#0e7a45',B:'#4d7c0f',C:'#8a6500',D:'#b45309',F:'#b4232b'};
+    const gc = (l) => GRADE_COLOR[l] || '#5f6977';
 
     const trunc = (t, n=120) => t ? (t.length > n ? t.substring(0,n)+'…' : t) : '';
 
     // ── Grade cards ───────────────────────────────────────────────────────────
-    function gradeCard(label, g, icon, accent) {
+    // Cloud's GradeBox: the letter outlined in its grade's colour, with the name and counts beside it.
+    function gradeCard(label, g) {
         if (!g) return '';
         const sb = g.severity_breakdown || {};
-        return `<div style="flex:1;min-width:130px;border:1.5px solid #E2E8F0;border-top:4px solid ${accent};border-radius:8px;padding:14px 10px;text-align:center;">
-            <div style="font-size:1.6rem;line-height:1;">${icon}</div>
-            <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:.07em;color:#64748B;font-weight:700;margin:6px 0 8px;">${label}</div>
-            <div style="font-size:2.4rem;font-weight:900;color:${accent};line-height:1;">${esc(g.letter)}</div>
-            <div style="font-size:0.8rem;color:#64748B;margin-top:4px;">${g.percentage}%</div>
-            <div style="font-size:0.72rem;color:#94A3B8;margin-top:3px;">${g.violations} issues</div>
-            <div style="margin-top:7px;font-size:0.7rem;line-height:1.8;">
-                ${sb.critical>0 ? `<span style="color:#B91C1C;font-weight:700;">${sb.critical} Crit </span>` : ''}
-                ${sb.high>0     ? `<span style="color:#C2410C;font-weight:700;">${sb.high} High </span>` : ''}
-                ${sb.medium>0   ? `<span style="color:#B45309;font-weight:700;">${sb.medium} Med </span>` : ''}
-                ${sb.low>0      ? `<span style="color:#475569;font-weight:700;">${sb.low} Low</span>` : ''}
+        const c = gc(g.letter);
+        return `<div style="flex:1;min-width:150px;display:flex;gap:10px;align-items:flex-start;border:1px solid #e1e5ea;border-radius:10px;padding:10px 12px;">
+            <div style="flex-shrink:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:2px solid ${c};border-radius:9px;color:${c};font-size:1.6rem;font-weight:700;line-height:1;">${esc(g.letter)}</div>
+            <div style="min-width:0;">
+                <div style="font-weight:600;">${label}</div>
+                <div style="font-size:0.72rem;color:#5f6977;">${g.percentage}% · ${g.violations} issues</div>
+                <div>
+                    ${sb.critical>0 ? sevCount('Critical', sb.critical) : ''}
+                    ${sb.high>0     ? sevCount('High', sb.high) : ''}
+                    ${sb.medium>0   ? sevCount('Medium', sb.medium) : ''}
+                    ${sb.low>0      ? sevCount('Low', sb.low) : ''}
+                </div>
             </div>
         </div>`;
     }
 
     const gradesSection = gradeReport ? `
 <section class="section">
-  <h2 class="section-title" style="color:#1E293B;">📊 Infrastructure Report Card</h2>
-  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
-    ${gradeCard('Overall',   gradeReport.overall,   '🎯', gc(gradeReport.overall?.letter))}
-    ${gradeCard('Cost',      gradeReport.cost,      '💰', '#059669')}
-    ${gradeCard('IaC Security', gradeReport.security,'🔒', '#4F46E5')}
-    ${gradeReport.container ? gradeCard('Containers', gradeReport.container,'🐳','#2563EB') : ''}
+  <h2 class="section-title">Grades</h2>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+    ${gradeCard('Overall',      gradeReport.overall)}
+    ${gradeCard('Cost',         gradeReport.cost)}
+    ${gradeCard('IaC security', gradeReport.security)}
+    ${gradeCard('Containers',   gradeReport.container)}
+    ${gradeCard('Dependencies', gradeReport.dependencies)}
   </div>
   ${(gradeReport.analysis?.recommendations?.length > 0) ? `
   <div class="infobox">
-    <div class="infobox-title">💡 Key Recommendations</div>
+    <div class="infobox-title">Recommendations</div>
     <ul style="margin:6px 0 0 0;padding-left:18px;">
       ${gradeReport.analysis.recommendations.map(r=>`<li style="margin-bottom:3px;">${esc(r)}</li>`).join('')}
     </ul>
@@ -142,13 +149,13 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
     function costTable() {
         if (costGroups.length === 0) return showIaC() || containerScannerName ? `
 <section class="section">
-  <h2 class="section-title" style="color:#059669;">💰 Cost Optimization</h2>
-  <div class="empty-box">✅ No cost issues found.</div>
+  <h2 class="section-title">Cost Optimization</h2>
+  <div class="empty-box">No cost issues found.</div>
 </section>` : '';
 
         const rows = costGroups.map(([,findings],i) => {
             const f = findings[0];
-            const bg = i%2 ? '#F8FFF9' : '#FFFFFF';
+            const bg = i%2 ? '#f7f8fa' : '#ffffff';
             const files = findings.slice(0,3).map(fi =>
                 `<div class="cell-small" title="${esc(fi.file)}">${esc(trunc(fi.file,50))}${fi.line?':'+fi.line:''}</div>`).join('')
                 + (findings.length>3 ? `<div class="cell-small muted">+${findings.length-3} more…</div>` : '');
@@ -157,14 +164,14 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
               <td class="td"><div class="rule-name">${esc(f.rule_name)}</div><div class="cell-small muted">${esc(f.description || '')}</div></td>
               <td class="td" style="text-align:center;">${sevBadge(f.severity)}</td>
               <td class="td" style="text-align:center;font-weight:700;">${findings.length}</td>
-              <td class="td"><span style="font-weight:700;color:#059669;">${savingDisplay}</span></td>
+              <td class="td"><span style="font-weight:700;color:#0e7a45;">${savingDisplay}</span></td>
               <td class="td"><div class="cell-small">${esc(f.remediation || '')}</div>${files}</td>
             </tr>`;
         }).join('');
 
         return `<section class="section">
-  <h2 class="section-title" style="color:#059669;">💰 Cost Optimization — ${costGroups.length} rules, ${costResults.length} occurrences</h2>
-  <table class="data-table" style="--hdr:#F0FDF4;--hdr-bdr:#A7F3D0;--hdr-fg:#166534;">
+  <h2 class="section-title">Cost Optimization — ${costGroups.length} rules, ${costResults.length} occurrences</h2>
+  <table class="data-table" style="--hdr:#f0f2f5;--hdr-bdr:#e1e5ea;--hdr-fg:#4f5968;">
     <thead><tr style="background:var(--hdr);border-bottom:2px solid var(--hdr-bdr);">
       ${TH('Rule / Description','30%')}${TH('Severity','9%')}${TH('Files','6%')}${TH('Savings','12%')}${TH('Fix & Locations')}
     </tr></thead>
@@ -180,13 +187,13 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
         if (!showIaC() && iacGroups.length === 0) return '';
         if (iacGroups.length === 0) return `
 <section class="section">
-  <h2 class="section-title" style="color:#4F46E5;">🔒 IaC Security</h2>
-  <div class="empty-box">✅ No IaC security issues found.</div>
+  <h2 class="section-title">IaC Security</h2>
+  <div class="empty-box">No IaC security issues found.</div>
 </section>`;
 
         const rows = iacGroups.map(([ruleId,findings],i) => {
             const f = findings[0];
-            const bg = i%2 ? '#F8F9FF' : '#FFFFFF';
+            const bg = i%2 ? '#f7f8fa' : '#ffffff';
             const resources = findings.slice(0,4).map(fi => {
                 const res = fi.match_content?.startsWith('Resource: ')
                     ? fi.match_content.replace('Resource: ','')
@@ -194,7 +201,7 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
                 return `<div class="cell-small">${esc(trunc(res,60))}</div>`;
             }).join('') + (findings.length>4?`<div class="cell-small muted">+${findings.length-4} more…</div>`:'');
             return `<tr style="background:${bg};">
-              <td class="td" style="font-family:monospace;font-size:0.72rem;white-space:normal;overflow-wrap:anywhere;word-break:break-word;">${esc(ruleId)}</td>
+              <td class="td" style="font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:0.72rem;white-space:normal;overflow-wrap:anywhere;word-break:break-word;">${esc(ruleId)}</td>
               <td class="td"><div class="rule-name">${esc(f.rule_name)}</div><div class="cell-small muted">${esc(f.description || '')}</div></td>
               <td class="td" style="text-align:center;">${sevBadge(f.severity)}</td>
               <td class="td" style="text-align:center;font-weight:700;">${findings.length}</td>
@@ -204,8 +211,8 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
         }).join('');
 
         return `<section class="section">
-  <h2 class="section-title" style="color:#4F46E5;">🔒 IaC Security — ${iacGroups.length} checks, ${iacResults.length} occurrences</h2>
-  <table class="data-table" style="--hdr:#EEF2FF;--hdr-bdr:#C7D2FE;--hdr-fg:#3730A3;">
+  <h2 class="section-title">IaC Security — ${iacGroups.length} checks, ${iacResults.length} occurrences</h2>
+  <table class="data-table" style="--hdr:#f0f2f5;--hdr-bdr:#e1e5ea;--hdr-fg:#4f5968;">
     <thead><tr style="background:var(--hdr);border-bottom:2px solid var(--hdr-bdr);">
       ${TH('Check ID','10%')}${TH('Check Name','24%')}${TH('Severity','9%')}${TH('Hits','5%')}${TH('Resources','22%')}${TH('Fix')}
     </tr></thead>
@@ -219,8 +226,8 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
         if (!containerScannerName && containerResults.length === 0) return '';
         if (containerResults.length === 0) return `
 <section class="section">
-  <h2 class="section-title" style="color:#2563EB;">🐳 Container Security</h2>
-  <div class="empty-box">✅ No container vulnerabilities found.</div>
+  <h2 class="section-title">Container Security</h2>
+  <div class="empty-box">No container vulnerabilities found.</div>
 </section>`;
 
         const sortedImages = Object.entries(imageMap).sort((a,b) => {
@@ -236,21 +243,21 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
                 const v={Critical:4,High:3,Medium:2,Low:1,Info:0};
                 return ((v[b.severity]||0)-(v[a.severity]||0)) || (epssOf(b)-epssOf(a));
             });
-            const imgBg = imgIdx%2 ? '#EFF6FF' : '#F0F9FF';
+            const imgBg = '#f0f2f5';
             const imgRow = `<tr>
-              <td class="td img-cell" colspan="5" style="background:${imgBg};font-weight:700;color:#1E40AF;padding:8px 10px;">
-                🐳 ${esc(image)}
-                <span style="font-weight:400;color:#64748B;font-size:0.75rem;margin-left:8px;">${vulns.length} vulnerabilities</span>
-                ${containerScannerName ? `<span style="font-weight:400;color:#94A3B8;font-size:0.72rem;margin-left:6px;">via ${esc(containerScannerName)}</span>` : ''}
+              <td class="td img-cell" colspan="5" style="background:${imgBg};font-weight:600;color:#16191f;padding:8px 10px;font-family:'IBM Plex Mono',ui-monospace,monospace;">
+                ${esc(image)}
+                <span style="font-weight:400;color:#5f6977;font-size:0.75rem;margin-left:8px;">${vulns.length} vulnerabilities</span>
+                ${containerScannerName ? `<span style="font-weight:400;color:#5f6977;font-size:0.72rem;margin-left:6px;">via ${esc(containerScannerName)}</span>` : ''}
               </td>
             </tr>`;
             const cveRows = ordered.map(v => {
                 const hasRichDesc = v.description && (v.description.includes('**') || v.description.includes('##') || v.description.includes('`'));
                 return `<tr>
-              <td class="td" style="font-family:monospace;font-size:0.72rem;white-space:normal;overflow-wrap:anywhere;word-break:break-word;">${esc(v.rule_id||'—')}</td>
+              <td class="td" style="font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:0.72rem;white-space:normal;overflow-wrap:anywhere;word-break:break-word;">${esc(v.rule_id||'—')}</td>
               <td class="td"><div class="rule-name">${esc(v.package)}</div><div class="cell-small muted">v${esc(v.package_version)}</div></td>
-              <td class="td" style="text-align:center;">${sevBadge(v.severity)}${typeof v.epss_score === 'number' ? `<div class="cell-small" style="margin-top:3px;white-space:nowrap;${v.epss_score >= 0.1 ? 'color:#DC2626;font-weight:700;' : 'color:#64748B;'}" title="EPSS: probability of exploitation in the next 30 days">EPSS ${(v.epss_score*100) >= 99.95 && v.epss_score < 1 ? '>99.9' : (v.epss_score*100) >= 1 ? (v.epss_score*100).toFixed(1) : (v.epss_score*100).toFixed(2)}%</div>` : ''}</td>
-              <td class="td" style="font-size:0.72rem;">${v.fix_version && v.fix_version!=='N/A' ? `<span style="color:#059669;font-weight:700;">→ ${esc(v.fix_version)}</span>` : '<span class="muted">No fix yet</span>'}</td>
+              <td class="td" style="text-align:center;">${sevBadge(v.severity)}${typeof v.epss_score === 'number' ? `<div class="cell-small" style="margin-top:3px;white-space:nowrap;${v.epss_score >= 0.1 ? 'color:#b4232b;font-weight:700;' : 'color:#5f6977;'}" title="EPSS: probability of exploitation in the next 30 days">EPSS ${(v.epss_score*100) >= 99.95 && v.epss_score < 1 ? '>99.9' : (v.epss_score*100) >= 1 ? (v.epss_score*100).toFixed(1) : (v.epss_score*100).toFixed(2)}%</div>` : ''}</td>
+              <td class="td" style="font-size:0.72rem;">${v.fix_version && v.fix_version!=='N/A' ? `<span style="color:#0e7a45;font-weight:700;">→ ${esc(v.fix_version)}</span>` : '<span class="muted">No fix yet</span>'}</td>
               <td class="td"><div class="markdown-desc" style="font-size:0.75rem;line-height:1.5;">${parseMarkdown(v.description || v.full_description || '')}</div></td>
             </tr>`;
             }).join('');
@@ -258,8 +265,8 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
         }).join('');
 
         return `<section class="section">
-  <h2 class="section-title" style="color:#2563EB;">🐳 Container Security — ${containerResults.length} vulnerabilities in ${Object.keys(imageMap).length} image(s)${containerScannerName ? ` · Scanner: <span style="font-weight:600;">${esc(containerScannerName)}</span>` : ''}</h2>
-  <table class="data-table" style="--hdr:#EFF6FF;--hdr-bdr:#BFDBFE;--hdr-fg:#1E40AF;">
+  <h2 class="section-title">Container Security — ${containerResults.length} vulnerabilities in ${Object.keys(imageMap).length} image(s)${containerScannerName ? ` · Scanner: <span style="font-weight:600;">${esc(containerScannerName)}</span>` : ''}</h2>
+  <table class="data-table" style="--hdr:#f0f2f5;--hdr-bdr:#e1e5ea;--hdr-fg:#4f5968;">
     <thead><tr style="background:var(--hdr);border-bottom:2px solid var(--hdr-bdr);">
       ${TH('CVE / ID','12%')}${TH('Package','16%')}${TH('Severity / EPSS','10%')}${TH('Fix Version','11%')}${TH('Description')}
     </tr></thead>
@@ -277,10 +284,10 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     font-size: 12px;
-    color: #1E293B;
-    background: #FFFFFF;
+    color: #16191f;
+    background: #ffffff;
     padding: 28px 32px;
     line-height: 1.5;
   }
@@ -299,24 +306,32 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
     align-items: center;
     justify-content: space-between;
     gap: 14px;
-    border-bottom: 3px solid #4F46E5;
+    border-bottom: 2px solid #0052cc;
     padding-bottom: 14px;
     margin-bottom: 20px;
   }
   .pdf-header > div { min-width: 0; }
   .pdf-logo-block { display: flex; align-items: center; gap: 12px; }
   .pdf-logo-name {
-    font-size: 1.6rem;
-    font-weight: 900;
-    background: linear-gradient(135deg, #4F46E5, #818CF8);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .pdf-badge {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(0, 82, 204, 0.09);
+    color: #0052cc;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0;
   }
   .pdf-logo-tag {
     font-size: 0.7rem;
-    color: #64748B;
+    color: #5f6977;
     font-weight: 500;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -324,12 +339,12 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
   .pdf-report-title {
     font-size: 0.8rem;
     font-weight: 600;
-    color: #4F46E5;
+    color: #0052cc;
     text-align: right;
   }
   .pdf-soldevelo {
     font-size: 0.72rem;
-    color: #94A3B8;
+    color: #5f6977;
     text-align: right;
     margin-top: 2px;
   }
@@ -340,15 +355,15 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
     font-size: 0.9rem;
     font-weight: 700;
     padding-bottom: 6px;
-    border-bottom: 2px solid #E2E8F0;
+    border-bottom: 2px solid #e1e5ea;
     margin-bottom: 12px;
   }
 
   /* ── Metadata table ── */
   .meta-table { width: 100%; border-collapse: collapse; margin-bottom: 0; }
-  .meta-table td { padding: 5px 10px; font-size: 0.78rem; border-bottom: 1px solid #F1F5F9; }
-  .meta-table td:first-child { color: #64748B; font-weight: 600; width: 160px; white-space: nowrap; }
-  .meta-table td:last-child  { color: #1E293B; }
+  .meta-table td { padding: 5px 10px; font-size: 0.78rem; border-bottom: 1px solid #f0f2f5; }
+  .meta-table td:first-child { color: #5f6977; font-weight: 600; width: 160px; white-space: nowrap; }
+  .meta-table td:last-child  { color: #16191f; }
   .meta-table tr:last-child td { border-bottom: none; }
 
   /* ── Data tables ── */
@@ -356,43 +371,42 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
   .data-table thead th,
   .data-table tbody td { word-break: break-word; white-space: normal; overflow-wrap: anywhere; }
   .data-table thead th { padding: 7px 8px; color: var(--hdr-fg); font-weight: 700; }
-  .data-table tbody tr { border-bottom: 1px solid #F1F5F9; }
+  .data-table tbody tr { border-bottom: 1px solid #f0f2f5; }
   .data-table tbody tr:last-child { border-bottom: none; }
   .td { padding: 6px 8px; vertical-align: top; min-width: 0; }
-  .rule-name { font-weight: 600; color: #1E293B; margin-bottom: 2px; }
-  .cell-small { font-size: 0.7rem; color: #475569; line-height: 1.4; overflow-wrap: anywhere; word-break: break-word; }
-  .muted { color: #94A3B8 !important; }
-  .img-cell { border-top: 2px solid #BFDBFE; }
+  .rule-name { font-weight: 600; color: #16191f; margin-bottom: 2px; }
+  .cell-small { font-size: 0.7rem; color: #4f5968; line-height: 1.4; overflow-wrap: anywhere; word-break: break-word; }
+  .muted { color: #5f6977 !important; }
+  .img-cell { border-top: 1px solid #cbd2db; }
 
   /* ── Markdown-rendered description ── */
   .markdown-desc p { margin: 0 0 6px 0; }
   .markdown-desc p:last-child { margin-bottom: 0; }
-  .markdown-desc strong { font-weight: 700; color: #1E293B; }
-  .markdown-desc code { background: #F1F5F9; padding: 1px 5px; border-radius: 3px; font-size: 0.78em; font-family: monospace; color: #4F46E5; }
+  .markdown-desc strong { font-weight: 700; color: #16191f; }
+  .markdown-desc code { background: #f0f2f5; padding: 1px 5px; border-radius: 3px; font-size: 0.78em; font-family: 'IBM Plex Mono', ui-monospace, monospace; color: #0052cc; }
   .markdown-desc ul { margin: 4px 0 4px 16px; padding: 0; }
   .markdown-desc li { margin-bottom: 2px; }
-  .markdown-desc blockquote { border-left: 3px solid #CBD5E1; padding: 4px 8px; margin: 4px 0; color: #475569; background: #F8FAFC; border-radius: 0 4px 4px 0; }
-  .markdown-desc a { color: #4F46E5; text-decoration: none; word-break: break-all; }
-  .markdown-desc h1, .markdown-desc h2, .markdown-desc h3 { font-size: 0.8rem; font-weight: 700; margin: 6px 0 3px; color: #1E293B; }
+  .markdown-desc blockquote { border-left: 3px solid #cbd2db; padding: 4px 8px; margin: 4px 0; color: #4f5968; background: #f4f6f8; border-radius: 0 4px 4px 0; }
+  .markdown-desc a { color: #0052cc; text-decoration: none; word-break: break-all; }
+  .markdown-desc h1, .markdown-desc h2, .markdown-desc h3 { font-size: 0.8rem; font-weight: 700; margin: 6px 0 3px; color: #16191f; }
 
   /* ── Info box ── */
   .infobox {
-    background: #F8FAFC;
-    border: 1px solid #E2E8F0;
-    border-left: 4px solid #4F46E5;
-    border-radius: 6px;
+    background: #f4f6f8;
+    border: 1px solid #e1e5ea;
+    border-radius: 8px;
     padding: 10px 14px;
     font-size: 0.78rem;
-    color: #475569;
+    color: #4f5968;
   }
-  .infobox-title { font-weight: 700; color: #1E293B; margin-bottom: 4px; }
+  .infobox-title { font-weight: 700; color: #16191f; margin-bottom: 4px; }
   .empty-box {
-    background: #F8FAFC;
-    border: 1px dashed #CBD5E1;
+    background: #f4f6f8;
+    border: 1px dashed #cbd2db;
     border-radius: 6px;
     padding: 14px;
     text-align: center;
-    color: #64748B;
+    color: #5f6977;
     font-size: 0.8rem;
   }
 
@@ -400,9 +414,9 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
   .pdf-footer {
     margin-top: 28px;
     padding-top: 10px;
-    border-top: 1px solid #E2E8F0;
+    border-top: 1px solid #e1e5ea;
     font-size: 0.7rem;
-    color: #94A3B8;
+    color: #5f6977;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -411,13 +425,13 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
   /* ── Print button (hidden in print) ── */
   .print-btn {
     position: fixed; bottom: 24px; right: 24px;
-    background: #4F46E5; color: #fff; border: none;
+    background: #0052cc; color: #fff; border: none;
     border-radius: 8px; padding: 10px 20px;
-    font-size: 0.85rem; font-weight: 700;
-    cursor: pointer; box-shadow: 0 4px 12px rgba(79,70,229,.4);
+    font-size: 0.85rem; font-weight: 600;
+    cursor: pointer; box-shadow: 0 4px 12px rgba(0,82,204,.35);
     transition: background .2s;
   }
-  .print-btn:hover { background: #4338CA; }
+  .print-btn:hover { background: #003d99; }
 </style>
 </head>
 <body>
@@ -426,7 +440,7 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
 <header class="pdf-header">
   <div class="pdf-logo-block">
     <div>
-      <div class="pdf-logo-name">🔍 InfraScan</div>
+      <div class="pdf-logo-name"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0052cc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z"/><path d="M8.5 12.5l2.3 2.3 4.7-5"/></svg>InfraScan<span class="pdf-badge">Report</span></div>
       <div class="pdf-logo-tag">Infrastructure Security Report</div>
     </div>
   </div>
@@ -438,9 +452,9 @@ function buildPdfDocument(results, summary, metadata, gradeReport) {
 
 <!-- ── SCAN METADATA ── -->
 <section class="section">
-  <h2 class="section-title" style="color:#1E293B;">📋 Scan Information</h2>
+  <h2 class="section-title">Scan Information</h2>
   <table class="meta-table">
-    <tr><td>Repository</td><td><a href="${repoUrl}" style="color:#4F46E5;text-decoration:none;">${repoName}</a></td></tr>
+    <tr><td>Repository</td><td><a href="${repoUrl}" style="color:#0052cc;text-decoration:none;">${repoName}</a></td></tr>
     <tr><td>Branch</td><td>${branch}</td></tr>
     <tr><td>Scan Date</td><td>${scanDate}</td></tr>
     <tr><td>Analysis Scope</td><td>${scannerLabel}</td></tr>
@@ -469,10 +483,10 @@ ${(() => {
     const pctStr   = (pctLo != null && total)
         ? `${pctLo}%–${pctHi}% of ${fmt(total)}/mo total infrastructure cost`
         : (total ? `vs. ${fmt(total)}/mo measured infrastructure cost` : '');
-    return `<section class="section" style="background:#F0FDF4;border:1.5px solid #A7F3D0;border-radius:8px;padding:16px 20px;margin-bottom:16px;">
-  <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:.08em;color:#166534;font-weight:700;margin-bottom:4px;">💰 Cost Savings Estimate</div>
-  <div style="font-size:1.9rem;font-weight:900;color:#15803D;line-height:1.2;">${rangeStr}</div>
-  ${pctStr ? `<div style="font-size:0.82rem;color:#166534;margin-top:4px;">${pctStr}</div>` : ''}
+    return `<section class="section" style="border:1px solid #e1e5ea;border-radius:10px;padding:14px 18px;margin-bottom:16px;">
+  <div style="font-size:0.72rem;color:#5f6977;margin-bottom:2px;">Estimated savings (from code)</div>
+  <div style="font-size:1.8rem;font-weight:700;color:#0e7a45;line-height:1.2;letter-spacing:-0.01em;">${rangeStr}</div>
+  ${pctStr ? `<div style="font-size:0.78rem;color:#4f5968;margin-top:2px;">${pctStr} · on-demand prices</div>` : ''}
 </section>`;
 })()}
 
@@ -487,12 +501,12 @@ ${containerTable()}
 
 <!-- ── FOOTER ── -->
 <div class="pdf-footer">
-  <span>Generated by <strong>InfraScan</strong> · <a href="https://github.com/SolDevelo/InfraScan" style="color:#4F46E5;text-decoration:none;">GitHub</a></span>
-  <span>© 2026 <a href="https://soldevelo.com" style="color:#4F46E5;text-decoration:none;">SolDevelo</a> · ${scanDate}</span>
+  <span>Generated by <strong>InfraScan</strong> · <a href="https://github.com/SolDevelo/InfraScan" style="color:#0052cc;text-decoration:none;">GitHub</a></span>
+  <span>© 2026 <a href="https://soldevelo.com" style="color:#0052cc;text-decoration:none;">SolDevelo</a> · ${scanDate}</span>
 </div>
 
 <!-- ── PRINT BUTTON (hidden when printing) ── -->
-<button class="print-btn no-print" onclick="window.print()">⬇ Save as PDF</button>
+<button class="print-btn no-print" onclick="window.print()">Save as PDF</button>
 
 </body>
 </html>`;

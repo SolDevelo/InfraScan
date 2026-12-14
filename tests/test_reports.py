@@ -98,7 +98,7 @@ def test_html_report_has_no_external_resources(with_findings):
         if tag == "img"
     ]
 
-    assert images
+    # The report has no images today; any added later must be embedded.
     assert all(
         src.startswith("data:image/png;base64,")
         for src in images
@@ -113,6 +113,10 @@ def test_html_report_has_no_external_resources(with_findings):
 
         if tag in {"iframe", "embed", "object"}:
             pytest.fail(f"Unexpected external resource: {tag}")
+
+    # No web fonts or other files pulled in from the stylesheet either.
+    assert "@import" not in html
+    assert "url(http" not in html
 
 
 def test_html_report_contains_no_application_controls():

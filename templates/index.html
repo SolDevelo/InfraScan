@@ -4,63 +4,74 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>InfraScan Report</title>
+    <script>
+        // Same theme logic as InfraScan Cloud: a saved choice, else the system preference, else dark.
+        (function () {
+            var t = null;
+            try { t = localStorage.getItem('isc-theme'); } catch (e) {}
+            if (t !== 'light' && t !== 'dark') {
+                t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+            }
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
     <!-- REPORT_STYLES -->
 </head>
 <body>
-    <div class="container expanded">
-        <header>
-            <div class="logo">
-                <div class="main-brand-row">
-                    <div class="logo-link">
-                        <img src="__INFRASCAN_LOGO__" alt="InfraScan" class="main-logo">
-                        <h1 class="sr-only">InfraScan</h1>
-                    </div>
-                    <div class="soldevelo-brand">
-                        <span class="brand-divider"></span>
-                        <a href="https://soldevelo.com" target="_blank" rel="noopener noreferrer">
-                            <img src="__SOLDEVELO_LOGO__" alt="SolDevelo" class="header-logo">
-                        </a>
-                    </div>
-                </div>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <svg class="brand-logo" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z"></path>
+                    <path d="M8.5 12.5l2.3 2.3 4.7-5"></path>
+                </svg>
+                <span class="brand-name">InfraScan</span>
+                <span class="brand-badge">Report</span>
+                <span class="brand-maker">by
+                    <a href="https://soldevelo.com" target="_blank" rel="noopener noreferrer">SolDevelo<span class="sr-only"> (opens in a new tab)</span></a></span>
             </div>
-            <p class="subtitle">Open Source Infrastructure Auditor by <strong>SolDevelo</strong></p>
-        </header>
+            <div class="topbar-actions">
+                <div class="theme-toggle" role="group" aria-label="Theme">
+                    <button type="button" data-theme-value="dark" aria-pressed="false">Dark</button>
+                    <button type="button" data-theme-value="light" aria-pressed="false">Light</button>
+                </div>
+                <button type="button" class="btn-secondary export-pdf-btn" id="export-pdf-btn" title="Export report as PDF">
+                    <svg class="export-pdf-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M5 21h14"></path>
+                    </svg>
+                    <span class="export-pdf-label">Export PDF</span>
+                </button>
+            </div>
+        </div>
+    </header>
+    <div class="container">
         <main>
             <div id="results-area" class="hidden">
-                <div class="results-header">
-                    <h2>Scan Results</h2>
-                    <div class="results-actions">
-                        <button class="secondary-btn export-pdf-btn" id="export-pdf-btn" title="Export report as PDF">
-                            <span class="export-pdf-icon">⬇</span> Export PDF
-                        </button>
-                    </div>
-                </div>
-                <div class="soft-sell">
-                    <h3>Need help implementing these fixes?</h3>
-                    <p>Hire our experts at <a href="https://soldevelo.com/contact" target="_blank" rel="noopener noreferrer">SolDevelo</a>.
-                        Mention 'InfraScan' for a free initial consultation.</p>
-                </div>
                 <div id="results-content"></div>
+                <aside class="soft-sell" aria-label="Help with fixes">
+                    <div>
+                        <h2>Want us to fix this?</h2>
+                        <p>SolDevelo's engineers can implement these fixes for you. Mention 'InfraScan' for a free initial consultation.</p>
+                    </div>
+                    <a class="btn-primary" href="https://soldevelo.com/contact" target="_blank" rel="noopener noreferrer">Contact SolDevelo</a>
+                </aside>
             </div>
         </main>
         <footer>
-            <p>InfraScan v1.2.5 &copy; 2026 SolDevelo. Advanced Infrastructure Auditor.</p>
-            <p style="font-size: 0.9rem; opacity: 0.8; margin-top:4px;">This tool is <a
-                    href="https://github.com/SolDevelo/InfraScan" target="_blank" rel="noopener noreferrer"><strong>Open Source</strong></a> –
-                contributions are welcome!</p>
-            <p>Made with &hearts; by <a href="https://soldevelo.com" target="_blank" rel="noopener noreferrer">
-                    <img src="__SOLDEVELO_LOGO__" alt="SolDevelo" class="footer-logo">
-                </a>.</p>
-            <p style="font-size: 0.8rem; opacity: 0.7; margin-top: 5px;">Designed &amp; Built by the SolDevelo Cloud
-                Engineering Team</p>
+            <p>InfraScan v1.2.5 &copy; 2026 SolDevelo. Open source infrastructure auditor
+                (<a href="https://github.com/SolDevelo/InfraScan" target="_blank" rel="noopener noreferrer">GitHub</a>),
+                contributions are welcome.</p>
+            <p>Made by the <a href="https://soldevelo.com" target="_blank" rel="noopener noreferrer">SolDevelo</a> Cloud Engineering Team.</p>
         </footer>
-        <button id="scroll-to-top" class="scroll-top-btn hidden" title="Go to top">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 15l-6-6-6 6"></path>
-            </svg>
-        </button>
     </div>
+    <button type="button" id="scroll-to-top" class="scroll-top-btn hidden" title="Go to top" aria-label="Go to top">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 15l-6-6-6 6"></path>
+        </svg>
+    </button>
     <!-- REPORT_SCRIPTS -->
 </body>
 </html>

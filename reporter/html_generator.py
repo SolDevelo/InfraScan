@@ -15,8 +15,6 @@ def generate_standalone_html(report_dict, tips=False):
     css_path = os.path.join(base_dir, 'static', 'style.css')
     js_path = os.path.join(base_dir, 'static', 'app.js')
     pdf_js_path = os.path.join(base_dir, 'static', 'pdf_generator.js')
-    logo_path = os.path.join(base_dir, 'static', 'images', 'soldevelo.png')
-    logo_main_path = os.path.join(base_dir, 'static', 'images', 'logo_transparent.png')
 
     # Read files
     try:
@@ -31,12 +29,6 @@ def generate_standalone_html(report_dict, tips=False):
 
         with open(pdf_js_path, 'r', encoding='utf-8') as f:
             pdf_js_content = f.read()
-
-        with open(logo_path, 'rb') as f:
-            logo_b64 = base64.b64encode(f.read()).decode('utf-8')
-
-        with open(logo_main_path, 'rb') as f:
-            logo_main_b64 = base64.b64encode(f.read()).decode('utf-8')
     except Exception as e:
         import logging
         logging.error(f"Failed to read assets for HTML generation: {e}")
@@ -46,8 +38,6 @@ def generate_standalone_html(report_dict, tips=False):
     json_data_str = json.dumps(report_dict, separators=(',', ':'))
     json_b64 = base64.b64encode(json_data_str.encode('utf-8')).decode('utf-8')
 
-    html_content = html_content.replace('__SOLDEVELO_LOGO__', f'data:image/png;base64,{logo_b64}')
-    html_content = html_content.replace('__INFRASCAN_LOGO__', f'data:image/png;base64,{logo_main_b64}')
     html_content = html_content.replace('<!-- REPORT_STYLES -->', f'<style>\n{css_content}\n</style>')
     injected_script = (
         '<script>\n'
@@ -59,8 +49,8 @@ def generate_standalone_html(report_dict, tips=False):
 
     if tips:
         from reporter.cloud_tip import TIP_LINK_TEXT, TIP_TEXT, cloud_url
-        tip_html = (f'<p style="font-size: 0.9rem; opacity: 0.8; margin-top: 4px;">{TIP_TEXT}: '
-                    f'<a href="{cloud_url("html-report")}" target="_blank">{TIP_LINK_TEXT}</a></p>\n        ')
+        tip_html = (f'<p class="cloud-tip">{TIP_TEXT}: '
+                    f'<a href="{cloud_url("html-report")}" target="_blank" rel="noopener noreferrer">{TIP_LINK_TEXT}</a></p>\n        ')
         html_content = html_content.replace("</footer>", tip_html + "</footer>", 1)
 
     return html_content

@@ -197,9 +197,9 @@ infrascan -f modules/network -f app/deployment.yaml
 
 ### Reports
 
-The HTML report is a self-contained file with embedded styles, scripts, images and scan results. It can be opened directly in a browser without a server or an internet connection. It includes:
+The HTML report is a self-contained file with embedded styles, scripts and scan results. It can be opened directly in a browser without a server or an internet connection. It looks like a scan page in [InfraScan Cloud](https://infrascan.soldevelo.com/), with the same dark and light themes, and includes:
 
-- A–F grades for overall, cost and security, with a risk level from Low to Critical;
+- A–F grades for overall, cost, IaC security, containers and Java dependencies;
 - finding counts by severity;
 - recommended next steps based on the findings;
 - export to a print-ready PDF.
