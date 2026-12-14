@@ -55,6 +55,51 @@ RUN mkdir -p /home/appuser/.local/bin && \
     curl -sSfL https://raw.githubusercontent.com/anchore/grype/main/install.sh | sh -s -- -b /home/appuser/.local/bin && \
     chown -R appuser:appuser /home/appuser/.local
 
+# Install OSV-Scanner for dependency vulnerability scanning
+ARG OSV_SCANNER_VERSION=2.7.1
+
+RUN set -eu; \
+    ARCH="$(dpkg --print-architecture)"; \
+    case "$ARCH" in \
+        amd64) CHECKSUM="fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8" ;; \
+        arm64) CHECKSUM="983d22fbad9724514e3fcc6acc83b5fa64c5ffa6b0d9f510028f22c1b223ff81" ;; \
+        *) echo "Unsupported OSV-Scanner architecture: $ARCH" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_${ARCH}" \
+        -o /tmp/osv-scanner; \
+    echo "${CHECKSUM}  /tmp/osv-scanner" | sha256sum -c -; \
+    install -m 0755 /tmp/osv-scanner /usr/local/bin/osv-scanner; \
+    rm /tmp/osv-scanner
+
+# Prepare a local Maven vulnerability database for offline fallback.
+# Online scans remain the default. The bundled database is a snapshot
+# from image build time and may not include the latest advisories.
+ENV OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=/opt/osv-cache
+
+RUN set -eu; \
+    mkdir -p /opt/osv-cache /tmp/osv-bootstrap; \
+    printf '%s\n' \
+        'org.apache.logging.log4j:log4j-core:2.14.1=runtimeClasspath' \
+        'empty=' \
+        > /tmp/osv-bootstrap/gradle.lockfile; \
+    status=0; \
+    osv-scanner scan source \
+        --format json \
+        --all-packages \
+        --no-resolve \
+        --offline-vulnerabilities \
+        --download-offline-databases \
+        -L /tmp/osv-bootstrap/gradle.lockfile \
+        > /tmp/osv-bootstrap/result.json \
+        || status=$?; \
+    case "$status" in \
+        0|1) ;; \
+        *) exit "$status" ;; \
+    esac; \
+    test -s /opt/osv-cache/osv-scalibr/Maven/all.zip; \
+    chmod -R a+rX /opt/osv-cache; \
+    rm -rf /tmp/osv-bootstrap
+
 # Install Python dependencies
 COPY --chown=appuser:appuser requirements.txt /opt/infrascan/
 RUN pip install --no-cache-dir -r requirements.txt && \

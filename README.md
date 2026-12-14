@@ -6,11 +6,11 @@
 [![GitHub issues](https://img.shields.io/github/issues/soldevelo/infrascan?style=flat-square)](https://github.com/soldevelo/infrascan/issues)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=flat-square)](https://github.com/soldevelo/infrascan/blob/main/LICENSE)
 
-InfraScan is an open-source scanner for infrastructure code. It finds cloud cost waste, security misconfigurations and container vulnerabilities in Terraform, Kubernetes, Helm, CloudFormation, Ansible and Docker Compose projects, and reports them in CI/CD before the changes reach production.
+InfraScan is an open-source scanner for infrastructure code. It finds cloud cost waste, security misconfigurations, container vulnerabilities and Java dependency vulnerabilities in Terraform, Kubernetes, Helm, CloudFormation, Ansible and Docker Compose projects, and reports them in CI/CD before the changes reach production.
 
-- Scans run entirely in your environment, locally or in your pipeline; your code is not uploaded anywhere.
+- Scans run in your environment, locally or in your pipeline. Dependency scanning queries vulnerability services and Maven repositories using package metadata.
 - Open source under Apache 2.0, with documented rules and a transparent grading formula.
-- Ships as a single Docker image that bundles all scanners it uses (Checkov, Grype, Docker Scout).
+- Ships as a single Docker image that bundles all scanners it uses (Checkov, Grype, Docker Scout, OSV-Scanner).
 - Native integrations for GitHub Actions and Bitbucket Pipelines (PR comments, inline annotations, baseline deltas); runs in GitLab CI or any other Docker-capable CI as a plain container.
 
 > **InfraScan Cloud (free beta).** The CLI stays free and local. To scan a live AWS account, InfraScan Cloud connects through a read-only role and grades security, reliability and cost, with a monthly price on each piece of waste and a fix for every finding.
@@ -24,6 +24,7 @@ InfraScan is an open-source scanner for infrastructure code. It finds cloud cost
 - [CI/CD integration](#cicd-integration)
 - [Supported frameworks](#supported-frameworks)
 - [Container scanning](#container-scanning)
+- [Java dependency scanning](#java-dependency-scanning)
 - [Cost estimation](#cost-estimation)
 - [Grading](#grading)
 - [Detection rules](#detection-rules)
@@ -145,6 +146,7 @@ infrascan --no-update
 | `regex` | Cost optimization (27 rules); fastest |
 | `checkov` | IaC security and compliance |
 | `containers` | Container image CVEs (Docker Scout or Grype) |
+| `dependencies` | Known Java dependency vulnerabilities (OSV-Scanner) |
 | `comprehensive` | All of the above (default) |
 
 Scanners can be combined with a comma, e.g. `--scanner regex,containers`.
@@ -154,7 +156,7 @@ Scanners can be combined with a comma, e.g. `--scanner regex,containers`.
 | Option | Description |
 |---|---|
 | *(positional)* | Directory to scan. Defaults to the current directory (`/scan` inside the container). |
-| `--scanner` | `regex`, `checkov`, `containers`, `comprehensive` or a comma-separated combination. Default: `comprehensive`. |
+| `--scanner` | `regex`, `checkov`, `containers`, `dependencies`, `comprehensive` or a comma-separated combination. Default: `comprehensive`. |
 | `--format` | `text`, `json` or `html` (standalone interactive report). Default: `text`. |
 | `--out` | Output file path, e.g. `/scan/report.html`. Without it, JSON and HTML are printed to stdout. With `--format text`, the file is written as JSON. Progress messages are timestamped and say how long each stage took; they go to stderr, so stdout holds only the report. |
 | `--framework` | `smart`, `auto`, `terraform`, `kubernetes`, `cloudformation`, `helm`, `ansible` or `all`. Default: `smart`. See below. |
@@ -327,6 +329,106 @@ infrascan --framework ansible -f playbooks/ -f roles/
 - `CLEANUP_SCANNED_IMAGES` (default `true`) removes images pulled for a Docker Scout scan afterwards.
 
 **Notifications.** Set `SLACK_WEBHOOK_URL` to send a summary of each scan to Slack.
+
+## Java dependency scanning
+
+InfraScan uses OSV-Scanner to detect known vulnerabilities in Java
+dependencies. The `dependencies` scanner is included in `comprehensive`
+and can also be selected independently.
+
+```bash
+infrascan --scanner dependencies
+infrascan --scanner dependencies --format json --out /scan/report.json
+infrascan --scanner dependencies --fail-on high_critical
+infrascan --scanner regex,dependencies
+```
+
+### Supported manifests
+
+| Manifest | Coverage |
+|---|---|
+| `pom.xml` | Maven direct and transitive dependencies when resolution succeeds |
+| `gradle.lockfile` | Resolved dependency versions recorded in the lockfile |
+| `build.gradle` | Explicitly versioned direct dependencies |
+| `build.gradle.kts` | Explicitly versioned direct dependencies |
+| `gradle/libs.versions.toml` | Explicitly versioned libraries, including supported version references |
+
+Manifest discovery respects `--include` and `--exclude`.
+
+### Maven
+
+OSV-Scanner resolves Maven dependencies using POM metadata, properties,
+parent POMs and dependency management, including BOM imports.
+Multiple Maven manifests are grouped into a single scanner invocation
+where possible to reuse the resolver's request cache.
+
+Maven and Gradle builds are never executed.
+
+When full Maven resolution fails, InfraScan attempts a direct-only
+scan. If online vulnerability matching also fails, it attempts to use
+the local Maven vulnerability database.
+
+The Docker image contains a database snapshot downloaded during image
+building. Docker build caching may retain an older snapshot.
+Online vulnerability matching remains the default.
+
+An offline scan cannot resolve dependencies that require remote
+metadata, and the cached database may not contain the latest advisories.
+
+**Known limitation:** OSV-Scanner 2.7.1 may leave dependencies unresolved
+when every dependency version is supplied by an imported BOM.
+These unresolved versions are reported as incomplete coverage rather
+than being treated as verified clean dependencies.
+
+Maven resolution can contact repositories declared in the scanned POMs.
+Use caution when scanning untrusted manifests in environments with
+access to sensitive internal services.
+
+### Gradle
+
+A committed `gradle.lockfile` provides resolved versions of dependencies,
+including transitive dependencies recorded in the file.
+
+Without a lockfile, InfraScan statically extracts supported literal
+dependency declarations from Gradle build files and version catalogs.
+It does not evaluate arbitrary Gradle expressions or execute build scripts.
+
+Direct-only scans do not establish complete transitive dependency coverage.
+
+For more complete results, enable Gradle dependency locking, generate the
+lockfiles in your normal trusted build environment and commit them to
+version control.
+
+See the [Gradle dependency locking documentation](https://docs.gradle.org/current/userguide/dependency_locking.html).
+
+### Findings, grades and coverage
+
+Dependency findings include the CVE or GHSA identifier, severity,
+package name, installed version, fixed version when available,
+manifest path and declaration line when known.
+
+Java Dependency Security has a separate grade and contributes to the
+overall grade when applicable. Repositories without Java manifests do
+not receive a dependency grade.
+
+Incomplete coverage is reported explicitly:
+
+- `direct_only`: only supported direct dependencies were checked.
+- `partial`: some dependency resolution or vulnerability checks were incomplete.
+- `unscanned`: the manifest could not be scanned successfully.
+
+A failed dependency scan does not by itself fail the pipeline.
+Known vulnerabilities remain subject to the configured `--fail-on` threshold.
+
+Dependency findings are supported by text, JSON and HTML reports,
+GitHub PR comments and step summaries, and Bitbucket Code Insights.
+
+The `new_*` failure thresholds compare dependency findings with the
+baseline using the vulnerability identifier, manifest path and package
+name. Refresh baselines created before Java dependency scanning was
+introduced.
+
+This scanner currently supports Java dependencies only.
 
 ## Cost estimation
 

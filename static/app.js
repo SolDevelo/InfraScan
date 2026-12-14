@@ -93,6 +93,7 @@ function initApp() {
             cost: data.cost,
             security: data.security,
             container: data.container,
+            dependencies: data.dependencies,
             analysis: data.analysis,
             metrics: data.metrics
         };
@@ -1036,7 +1037,32 @@ function initApp() {
         const showContainers = isComprehensive || usedScanners.includes('containers');
 
         // Group results by rule_id
-        const groupedResults = groupByRule(results);
+        const dependencyFindings = results.filter(
+            finding => finding.scanner === 'osv-scanner'
+        );
+
+        const groupedResults = groupByRule(
+            results.filter(
+                finding => finding.scanner !== 'osv-scanner'
+            )
+        );
+
+        const dependencyTotal = Number(
+            metadata?.dependency_manifests_total || 0
+        );
+
+        const dependencyScanned = Number(
+            metadata?.dependency_manifests_scanned || 0
+        );
+
+        const dependencyCoverage =
+            metadata?.dependency_coverage || [];
+
+        const showDependencies =
+            usedScanners.includes('dependencies') ||
+            dependencyTotal > 0 ||
+            dependencyFindings.length > 0 ||
+            dependencyCoverage.length > 0;
 
         // Sort groups by severity
         const severityOrder = { 'Critical': 0, 'High': 1, 'Medium': 2, 'Low': 3, 'Info': 4 };
@@ -1081,7 +1107,153 @@ function initApp() {
         }
 
         html += '</div>';
+
+        if (showDependencies) {
+            html += renderDependencyFindings(
+                dependencyFindings,
+                dependencyTotal,
+                dependencyScanned,
+                dependencyCoverage,
+                gradeReport?.dependencies
+            );
+        }
+
         resultsContent.innerHTML += html;
+    }
+
+
+    function renderDependencyFindings(
+        findings,
+        total,
+        scanned,
+        coverage,
+        grade
+    ) {
+        const severityOrder = {
+            Critical: 0,
+            High: 1,
+            Medium: 2,
+            Low: 3,
+            Info: 4
+        };
+
+        const sortedFindings = [...findings].sort(
+            (a, b) =>
+                (severityOrder[a.severity] ?? 5) -
+                (severityOrder[b.severity] ?? 5)
+        );
+
+        let emptyMessage = 'No Java dependency vulnerabilities found.';
+
+        if (total === 0 && findings.length === 0) {
+            emptyMessage = 'No supported Java dependency manifests found.';
+        } else if (scanned === 0) {
+            emptyMessage = 'Java dependency manifests could not be scanned.';
+        } else if (coverage.length > 0) {
+            emptyMessage = 'No vulnerabilities found in checked dependencies. Coverage is incomplete.';
+        }
+
+        return `
+            <div class="grade-report-section">
+                <h3 class="section-title">
+                    Java Dependency Security
+                </h3>
+
+                ${!grade ? `
+                    <div class="finding-detail">
+                        <strong>Dependency Security:</strong> N/A
+                    </div>
+                ` : ''}
+
+                <div class="finding-detail">
+                    <strong>Manifests scanned:</strong>
+                    ${escapeHtml(scanned)}/${escapeHtml(total)}
+                </div>
+
+                <div class="finding-detail">
+                    <strong>Total vulnerabilities:</strong>
+                    ${sortedFindings.length}
+                </div>
+
+                ${coverage.length ? `
+                    <div class="finding-card">
+                        <h4>Dependency Scan Coverage</h4>
+
+                        ${coverage.map(entry => `
+                            <div class="finding-detail">
+                                <strong>
+                                    ${escapeHtml(entry.file)}
+                                    —
+                                    ${escapeHtml(
+                                        String(
+                                            entry.status || 'unknown'
+                                        ).toUpperCase()
+                                    )}
+                                </strong>
+                                <div style="overflow-wrap:anywhere;">
+                                    ${escapeHtml(entry.reason)}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : ''}
+
+                ${sortedFindings.length ? sortedFindings.map(
+                    finding => `
+                        <div class="finding-card ${escapeHtml(finding.severity)}">
+                            <div class="finding-header">
+                                <span class="finding-title">
+                                    ${escapeHtml(finding.rule_id)}
+                                </span>
+
+                                <span class="severity-badge ${escapeHtml(finding.severity)}">
+                                    ${escapeHtml(finding.severity)}
+                                </span>
+                            </div>
+
+                            <div class="finding-detail">
+                                ${escapeHtml(
+                                    finding.description ||
+                                    finding.rule_name ||
+                                    ''
+                                )}
+                            </div>
+
+                            <div class="finding-detail">
+                                <strong>Package:</strong>
+                                ${escapeHtml(finding.package || 'Unknown')}
+                            </div>
+
+                            <div class="finding-detail">
+                                <strong>Installed version:</strong>
+                                ${escapeHtml(finding.package_version || 'Unknown')}
+                            </div>
+
+                            <div class="finding-detail">
+                                <strong>Fixed version:</strong>
+                                ${escapeHtml(finding.fix_version || 'N/A')}
+                            </div>
+
+                            <div class="finding-detail">
+                                <strong>Manifest:</strong>
+                                ${escapeHtml(finding.file)}${finding.line ? `:${escapeHtml(finding.line)}` : ''}
+                            </div>
+
+                            ${finding.remediation ? `
+                                <div class="finding-detail">
+                                    <strong>Fix:</strong>
+                                    ${escapeHtml(finding.remediation)}
+                                </div>
+                            ` : ''}
+                        </div>
+                    `
+                ).join('') : `
+                    <div class="empty-state">
+                        ${escapeHtml(emptyMessage)}
+                    </div>
+                `}
+            </div>
+        `;
     }
 
     function renderFindingsList(groups) {
@@ -1602,11 +1774,15 @@ function initApp() {
 
         const getGradeExplanation = (title) => {
             const explanations = {
-                'Overall Grade': 'Weighted average: ~33% Cost + ~33% IaC Security + ~33% Container Security (categories with nothing to check are left out).\nSeverity caps: Critical → max C, High → max B.\nSeverity breakdown aggregates: Cost findings + IaC resources + Container images.',
+                'Overall Grade': 'Weighted average of applicable Cost, IaC Security, Container Security and Dependency Security categories. Categories with nothing to check are left out.\nSeverity caps: Critical → max C, High → max B.\nSeverity breakdown aggregates findings from all applicable categories.',
                 'Cost Optimization': 'Formula: 100 - (Weighted Score / Max Score × 100)\nWeighted Score = Σ(severity × count)\nMax Score = (resources + rules) × 4\nSeverity weights: Critical=4, High=3, Medium=2, Low=1, Info=0.5',
                 'IaC Security': 'Only most severe finding per resource scored.\nFormula: 100 - (Weighted Score / Max Score × 100)\nMax Score = resource_count × 4\nSeverity weights: Critical=4, High=3, Medium=2, Low=1, Info=0.5',
                 'Container Security': 'Aggregated by container image - worst severity per image counted.\nFormula: 100 - (Σ severity_weight / scanned_images × 4 × 100)\nSeverity breakdown shows total vulnerability counts.\nSeverity weights: Critical=4, High=3, Medium=0.5, Low=0.1, Info=0\nCVEs with no fix available are graded one level lower.'
             };
+            if (title === 'Dependency Security') {
+                return 'Only the most severe finding per scanned Java manifest is scored. All detected vulnerabilities are included in the severity breakdown.';
+            }
+
             return explanations[title] || '';
         };
 
@@ -1615,7 +1791,10 @@ function initApp() {
 
             // Context-aware label for violations
             let violationsLabel = 'Violations:';
-            if (title === 'Container Security') {
+            if (
+                title === 'Container Security' ||
+                title === 'Dependency Security'
+            ) {
                 violationsLabel = 'Vulnerabilities:';
             } else if (title === 'Overall Grade') {
                 violationsLabel = 'Total Issues:';
@@ -1785,6 +1964,7 @@ function initApp() {
                    ${renderGradeCard('Cost Optimization', gradeReport.cost, '💰')}
                    ${renderGradeCard('IaC Security', gradeReport.security, '🔒')}
                    ${renderGradeCard('Container Security', gradeReport.container, '🐳')}
+                   ${renderGradeCard('Dependency Security', gradeReport.dependencies, '📦')}
                </div>
 
                ${(actionableRecs.length > 0 || hasSavings) ? `
@@ -1886,6 +2066,7 @@ function initApp() {
         if (name === 'regex') return 'Cost';
         if (name === 'checkov') return 'Security';
         if (name === 'containers') return 'Containers';
+        if (name === 'dependencies') return 'Dependencies';
         if (name === 'comprehensive' || name === 'both') return 'Comprehensive';
         return name;
     }

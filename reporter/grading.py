@@ -48,7 +48,7 @@ Overall Grade:
 """
 
 from typing import List, Dict, Any, Optional
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, field
 
 SEVERITY_WEIGHTS = {
     'critical': 4,
@@ -120,7 +120,8 @@ RISK_LEVELS = {
 SCORE_WEIGHTS = {
     'cost': 0.34,
     'security': 0.33,
-    'container': 0.33
+    'container': 0.33,
+    'dependencies': 0.33,
 }
 
 
@@ -154,54 +155,92 @@ class GradeInfo:
 @dataclass
 class ScanReport:
     """Complete scan report with grades and findings."""
+
     # Overall metrics
     overall_grade: GradeInfo
     cost_grade: GradeInfo
     security_grade: GradeInfo
     container_grade: GradeInfo
-    
+
     # Findings
     cost_findings: List[Dict[str, Any]]
     security_findings: List[Dict[str, Any]]
     container_findings: List[Dict[str, Any]]
     all_findings: List[Dict[str, Any]]
-    
+
     # Metadata
     resource_count: int
     scanner_type: str
     total_violations: int
-    
+
     # Analysis
     recommendations: List[str]
     top_issues: List[Dict[str, Any]]
-    
-    # Extensible: easy to add more fields
+
+    # Extensible fields
     metrics: Optional[Dict[str, Any]] = None
-    
+
+    dependency_grade: Optional[GradeInfo] = None
+    dependency_findings: List[Dict[str, Any]] = field(
+        default_factory=list
+    )
+
     def to_dict(self) -> Dict:
         """Convert to dictionary for JSON serialization."""
-        return {
-        'overall': self.overall_grade.to_dict() if self.overall_grade else None,
-        'cost': self.cost_grade.to_dict() if self.cost_grade else None,
-        'security': self.security_grade.to_dict() if self.security_grade else None,
-        'container': self.container_grade.to_dict() if self.container_grade else None,
+        report = {
+            'overall': (
+                self.overall_grade.to_dict()
+                if self.overall_grade else None
+            ),
+            'cost': (
+                self.cost_grade.to_dict()
+                if self.cost_grade else None
+            ),
+            'security': (
+                self.security_grade.to_dict()
+                if self.security_grade else None
+            ),
+            'container': (
+                self.container_grade.to_dict()
+                if self.container_grade else None
+            ),
             'findings': {
                 'cost': self.cost_findings,
                 'security': self.security_findings,
                 'container': self.container_findings,
-                'all': self.all_findings
+                'all': self.all_findings,
             },
             'metadata': {
                 'resource_count': self.resource_count,
                 'scanner_type': self.scanner_type,
-                'total_violations': self.total_violations
+                'total_violations': self.total_violations,
             },
             'analysis': {
                 'recommendations': self.recommendations,
-                'top_issues': self.top_issues
+                'top_issues': self.top_issues,
             },
-            'metrics': self.metrics or {}
+            'metrics': self.metrics or {},
         }
+
+        selected_scanners = {
+            scanner.strip()
+            for scanner in self.scanner_type.split(",")
+        }
+
+        if (
+            self.dependency_grade is not None
+            or self.dependency_findings
+            or "dependencies" in selected_scanners
+        ):
+            report["dependencies"] = (
+                self.dependency_grade.to_dict()
+                if self.dependency_grade else None
+            )
+            report["findings"]["dependencies"] = (
+                self.dependency_findings
+            )
+
+        return report
 
 
 class GradeCalculator:
@@ -360,15 +399,19 @@ class ReportGenerator:
         """
         self.calculator = calculator or GradeCalculator()
     
-    def generate_report(self,
-                       findings: List[Dict[str, Any]],
-                       resource_count: int = 0,
-                       scanner_type: str = 'comprehensive',
-                       extra_recommendations: List[str] = None,
-                       scan_path: str = None,
-                       traffic_profile: str = None,
-                       container_image_count: int = None,
-                       cost_file_count: int = None) -> ScanReport:
+    def generate_report(
+        self,
+        findings: List[Dict[str, Any]],
+        resource_count: int = 0,
+        scanner_type: str = 'comprehensive',
+        extra_recommendations: List[str] = None,
+        scan_path: str = None,
+        traffic_profile: str = None,
+        container_image_count: int = None,
+        cost_file_count: int = None,
+        dependency_manifest_count: int = None,
+        dependency_coverage: Optional[List[Dict[str, str]]] = None,
+    ) -> ScanReport:
         """
         Generate complete scan report.
         
@@ -397,10 +440,17 @@ class ReportGenerator:
         
         if scanner_set & {'containers', 'comprehensive'}:
             enabled_scanners.append('container')
+        if scanner_set & {'dependencies', 'comprehensive'}:
+            enabled_scanners.append('dependencies')
         # Separate findings by scanner type
         cost_findings = [f for f in findings if f.get('scanner') == 'regex']
         security_findings = [f for f in findings if f.get('scanner') == 'checkov']
         container_findings = [f for f in findings if f.get('scanner') in ['docker-scout', 'grype']]
+        dependency_findings = [
+            finding
+            for finding in findings
+            if finding.get('scanner') == 'osv-scanner'
+        ]
 
         # For security and container, score only the most severe finding per resource
         security_scoring_findings = self._most_severe_per_resource(security_findings)
@@ -454,6 +504,41 @@ class ReportGenerator:
             else None
         )
 
+        dependency_scoring_findings = (
+            self._most_severe_per_dependency_manifest(
+                dependency_findings
+            )
+        )
+
+        dependency_total = max(
+            dependency_manifest_count or 0,
+            len(dependency_scoring_findings),
+        )
+
+        dependency_grade = None
+
+        incomplete_dependency_scan = any(
+            entry.get("status") in ("partial", "unscanned")
+            for entry in (dependency_coverage or [])
+        )
+
+        if (
+            'dependencies' in enabled_scanners
+            and dependency_total > 0
+            and (
+                dependency_findings
+                or not incomplete_dependency_scan
+            )
+        ):
+            dependency_grade = (
+                self.calculator.calculate_grade_with_max(
+                    dependency_scoring_findings,
+                    dependency_total * max_severity_weight,
+                    violations=len(dependency_findings),
+                    all_findings=dependency_findings,
+                )
+            )
+
         # A category with nothing to check would otherwise score a free A and
         # inflate the overall grade -- grade it None (not applicable) instead,
         # unless that would leave no grade at all.
@@ -462,21 +547,62 @@ class ReportGenerator:
             'security': base_resource_count == 0 and not security_findings,
             'container': container_image_count == 0 and not container_findings,
         }
-        grades = {'cost': cost_grade, 'security': security_grade, 'container': container_grade}
-        if any(g and not not_applicable[k] for k, g in grades.items()):
+
+        grades = {
+            'cost': cost_grade,
+            'security': security_grade,
+            'container': container_grade,
+        }
+
+        if dependency_grade or any(
+            grade and not not_applicable[category]
+            for category, grade in grades.items()
+        ):
             cost_grade, security_grade, container_grade = (
-                None if not_applicable[k] else g for k, g in grades.items()
+                None if not_applicable[category] else grade
+                for category, grade in grades.items()
             )
-        
+
         # Calculate overall grade
         overall_grade = self._calculate_overall_grade(
-            cost_grade, security_grade, container_grade, cost_findings, security_findings, container_graded
+            cost_grade,
+            security_grade,
+            container_grade,
+            cost_findings,
+            security_findings,
+            container_graded,
+            dependency_grade=dependency_grade,
+            dependency_findings=dependency_findings,
         )
         
         # Generate analysis
         recommendations = self._generate_recommendations(
             cost_grade, security_grade, container_grade, cost_findings, security_findings, container_graded
         )
+
+        incomplete_dependency_coverage = any(
+            entry.get("status") in ("partial", "unscanned")
+            for entry in (dependency_coverage or [])
+        )
+
+        if dependency_findings or incomplete_dependency_coverage:
+            recommendations = [
+                recommendation
+                for recommendation in recommendations
+                if recommendation != "✅ No significant security issues found"
+            ]
+
+        if dependency_findings:
+            recommendations.append(
+                "Review vulnerable Java dependencies and upgrade "
+                "affected packages to supported fixed versions."
+            )
+
+        if incomplete_dependency_coverage:
+            recommendations.append(
+                "Review incomplete Java dependency scan coverage "
+                "before treating the project as free of known vulnerabilities."
+            )
         
         # Add extra recommendations if provided
         if extra_recommendations:
@@ -539,6 +665,8 @@ class ReportGenerator:
             cost_findings=cost_findings,
             security_findings=security_findings,
             container_findings=container_findings,
+            dependency_grade=dependency_grade,
+            dependency_findings=dependency_findings,
             all_findings=findings,
             resource_count=resource_count,
             scanner_type=scanner_type,
@@ -580,90 +708,145 @@ class ReportGenerator:
         
         return list(by_image.values())
 
-    
-    def _calculate_overall_grade(self, cost_grade: GradeInfo, 
-                                security_grade: GradeInfo,
-                                container_grade: GradeInfo,
-                                cost_findings: List, 
-                                security_findings: List,
-                                container_findings: List) -> GradeInfo:
-        """Calculate overall grade from cost, security, and container grades."""
-        # Determine which scanners were used
-        scanners_used = []
-        
-        if cost_grade:
-            scanners_used.append('cost')
-        
-        if security_grade:
-            scanners_used.append('security')
-        
-        if container_grade:
-            scanners_used.append('container')
-        
-        if not scanners_used:
-            return None
-        elif len(scanners_used) == 1:
-            # Single scanner - use its grade directly
-            if 'cost' in scanners_used:
-                overall_percentage = cost_grade.percentage
-                combined_score = cost_grade.score
-                max_combined = cost_grade.max_score
-            elif 'security' in scanners_used:
-                overall_percentage = security_grade.percentage
-                combined_score = security_grade.score
-                max_combined = security_grade.max_score
-            else:
-                overall_percentage = container_grade.percentage
-                combined_score = container_grade.score
-                max_combined = container_grade.max_score
-        else:
-            # Multiple scanners - weighted average
-            total_weight = sum(SCORE_WEIGHTS[s] for s in scanners_used)
-            overall_percentage = sum(
-                (cost_grade.percentage if s == 'cost' else
-                 security_grade.percentage if s == 'security' else
-                 container_grade.percentage) * SCORE_WEIGHTS[s]
-                for s in scanners_used
-            ) / total_weight
-            combined_score = sum(
-                g.score for g in [cost_grade, security_grade, container_grade]
-                if g
+
+    def _most_severe_per_dependency_manifest(
+        self,
+        findings: List[Dict[str, Any]],
+    ) -> List[Dict[str, Any]]:
+        """Return the most severe finding per dependency manifest."""
+        by_manifest = {}
+
+        for finding in findings:
+            manifest = finding.get('file') or 'unknown'
+
+            severity = normalize_severity(
+                finding.get('severity')
             )
 
-            max_combined = sum(
-                g.max_score for g in [cost_grade, security_grade, container_grade]
-                if g
+            weight = self.calculator.severity_weights.get(
+                severity, 2
             )
-        
-        letter = self.calculator.get_letter_grade(overall_percentage)
-        graded_findings = [
-            f for g, fs in ((cost_grade, cost_findings), (security_grade, security_findings),
-                            (container_grade, container_findings)) if g
-            for f in fs
+
+            if manifest not in by_manifest:
+                by_manifest[manifest] = finding
+                continue
+
+            previous = by_manifest[manifest]
+
+            previous_weight = (
+                self.calculator.severity_weights.get(
+                    normalize_severity(
+                        previous.get('severity')
+                    ),
+                    2,
+                )
+            )
+
+            if weight > previous_weight:
+                by_manifest[manifest] = finding
+
+        return list(by_manifest.values())
+
+    def _calculate_overall_grade(
+        self,
+        cost_grade: GradeInfo,
+        security_grade: GradeInfo,
+        container_grade: GradeInfo,
+        cost_findings: List,
+        security_findings: List,
+        container_findings: List,
+        dependency_grade: Optional[GradeInfo] = None,
+        dependency_findings: Optional[List] = None,
+    ) -> Optional[GradeInfo]:
+        """Calculate the overall grade from applicable categories."""
+        categories = {
+            'cost': (cost_grade, cost_findings),
+            'security': (security_grade, security_findings),
+            'container': (container_grade, container_findings),
+            'dependencies': (
+                dependency_grade,
+                dependency_findings or [],
+            ),
+        }
+
+        active_categories = {
+            name: (grade, findings)
+            for name, (grade, findings) in categories.items()
+            if grade is not None
+        }
+
+        if not active_categories:
+            return None
+
+        grades = [
+            grade
+            for grade, _ in active_categories.values()
         ]
-        overall_percentage, letter, cap_reason = self.calculator.apply_severity_caps(
-            graded_findings, overall_percentage, letter)
-        
-        # Merge severity breakdowns
-        grades = [g for g in [cost_grade, security_grade, container_grade] if g]
+
+        if len(active_categories) == 1:
+            overall_percentage = grades[0].percentage
+        else:
+            total_weight = sum(
+                SCORE_WEIGHTS[name]
+                for name in active_categories
+            )
+
+            overall_percentage = sum(
+                grade.percentage * SCORE_WEIGHTS[name]
+                for name, (grade, _) in active_categories.items()
+            ) / total_weight
+
+        combined_score = sum(
+            grade.score for grade in grades
+        )
+
+        max_combined = sum(
+            grade.max_score for grade in grades
+        )
+
+        letter = self.calculator.get_letter_grade(
+            overall_percentage
+        )
+
+        graded_findings = [
+            finding
+            for _, findings in active_categories.values()
+            for finding in findings
+        ]
+
+        overall_percentage, letter, cap_reason = (
+            self.calculator.apply_severity_caps(
+                graded_findings,
+                overall_percentage,
+                letter,
+            )
+        )
 
         combined_breakdown = {
-            'critical': sum(g.severity_breakdown['critical'] for g in grades),
-            'high': sum(g.severity_breakdown['high'] for g in grades),
-            'medium': sum(g.severity_breakdown['medium'] for g in grades),
-            'low': sum(g.severity_breakdown['low'] for g in grades),
-            'info': sum(g.severity_breakdown['info'] for g in grades)
+            severity: sum(
+                grade.severity_breakdown[severity]
+                for grade in grades
+            )
+            for severity in (
+                'critical',
+                'high',
+                'medium',
+                'low',
+                'info',
+            )
         }
-        
+
         return GradeInfo(
             letter=letter,
             percentage=round(overall_percentage, 1),
             score=combined_score,
             max_score=max_combined,
             risk_level=RISK_LEVELS.get(letter, 'Unknown'),
-            violations=sum(g.violations for g in grades),
+            violations=sum(
+                grade.violations for grade in grades
+            ),
             severity_breakdown=combined_breakdown,
-            cap_reason=cap_reason
+            cap_reason=cap_reason,
         )
     
     def _generate_recommendations(self, cost_grade: GradeInfo, 

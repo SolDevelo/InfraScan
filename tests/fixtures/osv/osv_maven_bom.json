@@ -1,0 +1,27 @@
+{
+  "results": [
+    {
+      "source": {
+        "path": "pom.xml",
+        "type": "lockfile"
+      },
+      "packages": [
+        {
+          "package": {
+            "name": "org.springframework:spring-web",
+            "version": "",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/org.springframework/spring-web"
+          }
+        }
+      ]
+    }
+  ],
+  "experimental_config": {
+    "licenses": {
+      "summary": false,
+      "allowlist": null
+    }
+  },
+  "_scanner_diagnostics": "Starting filesystem walk for root: /\nScanned /project/pom.xml file and found 1 package\nEnd status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 191.816µs elapsed, 191.85µs wall time\nFiltered 1 local/unscannable package/s from the scan.\n"
+}

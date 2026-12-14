@@ -7,3 +7,4 @@ PyYAML  # Required for Docker Compose file parsing
 gunicorn
 requests
 python-dotenv
+tomli==2.2.1; python_version < "3.11"

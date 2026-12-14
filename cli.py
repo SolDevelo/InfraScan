@@ -60,6 +60,7 @@ def collect_ci_limits(scanner_type: str) -> dict:
     from scanner.checkov_scanner import CheckovScanner
     from scanner.docker_scout_scanner import DockerScoutScanner
     from scanner.grype_scanner import GrypeScanner
+    from scanner.dependency_scanner import DependencyScanner
     container_cls = DockerScoutScanner
     try:
         from scanner.parser import get_container_scanner
@@ -70,6 +71,7 @@ def collect_ci_limits(scanner_type: str) -> dict:
     return {
         'security':  dict(CheckovScanner.CI_SEVERITY_LIMITS),
         'container': dict(container_cls.CI_SEVERITY_LIMITS),
+        'dependencies': dict(DependencyScanner.CI_SEVERITY_LIMITS),
         'cost':      {},  # cost rules use base Scanner defaults
     }
 
@@ -101,7 +103,13 @@ def setup_args():
     parser.add_argument(
         "--scanner",
         default="comprehensive",
-        help="Scanner type(s) to run (default: comprehensive). Support multiple scanners separated by comma (e.g., 'regex,containers'). Options: regex, checkov, containers, comprehensive"
+        help=(
+            "Scanner type(s) to run (default: comprehensive). "
+            "Support multiple scanners separated by comma "
+            "(e.g., 'regex,dependencies'). "
+            "Options: regex, checkov, containers, "
+            "dependencies, comprehensive"
+        )
     )
     
     parser.add_argument(
@@ -324,14 +332,68 @@ def print_text_report(report_dict, resource_count, scanner_type):
 
     print_grade_line("Overall Health", overall)
     
-    if scanner_type in ['regex', 'comprehensive']:
+    selected_scanners = {
+        scanner.strip()
+        for scanner in scanner_type.split(',')
+    }
+
+    if selected_scanners & {'regex', 'comprehensive'}:
         print_grade_line("Cost Efficiency", report_dict.get('cost'))
         
-    if scanner_type in ['checkov', 'comprehensive']:
+    if selected_scanners & {'checkov', 'comprehensive'}:
         print_grade_line("IaC Security", report_dict.get('security'))
         
-    if scanner_type in ['containers', 'comprehensive']:
+    if selected_scanners & {'containers', 'comprehensive'}:
         print_grade_line("Container Security", report_dict.get('container'))
+
+    metadata = report_dict.get('metadata') or {}
+    dependency_grade = report_dict.get('dependencies')
+
+    dependency_total = metadata.get(
+        'dependency_manifests_total', 0
+    )
+
+    dependency_scanned = metadata.get(
+        'dependency_manifests_scanned', 0
+    )
+
+    if selected_scanners & {'dependencies', 'comprehensive'}:
+        if dependency_grade:
+            print_grade_line(
+                "Dependency Security",
+                dependency_grade,
+            )
+        elif 'dependencies' in selected_scanners or dependency_total:
+            print("Dependency Security: N/A")
+
+    if dependency_total:
+        print(
+            f"Manifests scanned : "
+            f"{dependency_scanned}/{dependency_total}"
+        )
+
+    dependency_coverage = metadata.get(
+        'dependency_coverage', []
+    )
+
+    if dependency_coverage:
+        print(
+            f"\n{Fore.YELLOW}{Style.BRIGHT}"
+            "DEPENDENCY SCAN COVERAGE:"
+            f"{Style.RESET_ALL}"
+        )
+
+        for entry in dependency_coverage:
+            print(
+                f"  [{entry.get('status', 'unknown').upper()}] "
+                f"{entry.get('file', 'Unknown')}"
+            )
+
+            reason = " ".join(
+                str(entry.get('reason', '')).split()
+            )
+
+            print(f"      {reason}")
 
     # Recommendations
     recs = report_dict.get('analysis', {}).get('recommendations', [])
@@ -353,6 +415,12 @@ def print_text_report(report_dict, resource_count, scanner_type):
             categories.append(('IaC Security', findings_dict['security']))
         if findings_dict.get('container'):
             categories.append(('Container Security', findings_dict['container']))
+
+        if findings_dict.get('dependencies'):
+            categories.append((
+                'Java Dependency Security',
+                findings_dict['dependencies'],
+            ))
             
         if not categories:
             categories = [('General Findings', results)]
@@ -387,6 +455,22 @@ def print_text_report(report_dict, resource_count, scanner_type):
                 print(f"      {Fore.WHITE}at {file_path}{line_str}{Style.RESET_ALL}")
                 if res.get('resource'):
                     print(f"      {Fore.WHITE}resource: {res.get('resource')}{Style.RESET_ALL}")
+
+                if res.get('scanner') == 'osv-scanner':
+                    print(
+                        f"      Package: "
+                        f"{res.get('package', 'Unknown')}"
+                    )
+
+                    print(
+                        f"      Installed version: "
+                        f"{res.get('package_version', 'Unknown')}"
+                    )
+
+                    print(
+                        f"      Fixed version: "
+                        f"{res.get('fix_version') or 'N/A'}"
+                    )
     
     print(f"\n{Fore.CYAN}{Style.BRIGHT}{'=' * 60}\n")
 
@@ -508,7 +592,12 @@ def should_fail(args, report_dict, results, baseline=None):
     if args.fail_on.startswith('grade_'):
         grade_order = ['A', 'B', 'C', 'D', 'F']
         fail_grade = args.fail_on.split('_')[1].upper()
-        overall_letter = report_dict.get('overall', {}).get('letter', 'A')
+        overall = report_dict.get('overall')
+
+        if not overall:
+            return False
+
+        overall_letter = overall.get('letter', 'A')
         
         try:
             fail_idx = grade_order.index(fail_grade)
@@ -552,19 +641,58 @@ def main():
         from scanner.checkov_scanner import CheckovScanner
         from scanner.docker_scout_scanner import DockerScoutScanner
         from scanner.grype_scanner import GrypeScanner
+        from scanner.dependency_scanner import DependencyScanner
+
         scanner_map = {
             'checkov': CheckovScanner,
             'containers': DockerScoutScanner,
             'grype': GrypeScanner,
+            'dependencies': DependencyScanner,
         }
+
+        selected_scanners = {
+            scanner.strip()
+            for scanner in args.scanner.split(',')
+        }
+
+        if 'comprehensive' in selected_scanners:
+            selected_scanners.update([
+                'regex',
+                'checkov',
+                'containers',
+                'grype',
+                'dependencies',
+            ])
+
+        if 'both' in selected_scanners:
+            selected_scanners.update([
+                'regex',
+                'checkov',
+                'containers',
+                'grype',
+            ])
+
+        if 'fast' in selected_scanners:
+            selected_scanners.add('regex')
+
         patterns: list = []
+
         for name, cls in scanner_map.items():
-            if args.scanner in ('comprehensive', name):
+            if name in selected_scanners:
                 patterns.extend(cls.TRIGGER_PATTERNS)
-        # regex / cost rules patterns (not a Scanner subclass)
-        if args.scanner in ('comprehensive', 'regex'):
-            patterns.extend([r'\.tf$', r'\.tfvars$', r'\.hcl$'])
-        print(json.dumps({'scanner': args.scanner, 'patterns': sorted(set(patterns))}))
+
+        if 'regex' in selected_scanners:
+            patterns.extend([
+                r'\.tf$',
+                r'\.tfvars$',
+                r'\.hcl$',
+            ])
+
+        print(json.dumps({
+            'scanner': args.scanner,
+            'patterns': sorted(set(patterns)),
+        }))
+
         sys.exit(0)
 
     setup_logging()
@@ -606,6 +734,8 @@ def main():
                 traffic_profile=getattr(args, 'traffic_profile', 'auto'),
                 container_image_count=scan_info.get('container_images_scanned'),
                 cost_file_count=scan_info.get('cost_files_scanned'),
+                dependency_manifest_count=scan_info.get('dependency_manifests_scanned'),
+                dependency_coverage=scan_info.get('dependency_coverage'),
             )
         
         report_dict = report.to_dict()
@@ -618,6 +748,20 @@ def main():
         if scan_info.get('unscanned_images'):
             report_dict['metadata']['unscanned_images'] = scan_info['unscanned_images']
             report_dict['metadata']['container_images_total'] = scan_info.get('container_images_total', 0)
+        if scan_info.get('dependency_manifests_total'):
+            report_dict.setdefault("dependencies", None)
+            report_dict["findings"].setdefault("dependencies", [])
+            report_dict['metadata'].update({
+                'dependency_manifests_total': scan_info.get(
+                    'dependency_manifests_total', 0
+                ),
+                'dependency_manifests_scanned': scan_info.get(
+                    'dependency_manifests_scanned', 0
+                ),
+                'dependency_coverage': scan_info.get(
+                    'dependency_coverage', []
+                ),
+            })
         if getattr(args, 'baseline_fingerprint', ''):
             report_dict['metadata']['baseline_fingerprint'] = args.baseline_fingerprint
         gh_ctx = build_gh_actions_context()
