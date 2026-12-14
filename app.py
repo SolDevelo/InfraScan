@@ -989,12 +989,19 @@ def save_results():
 
 @app.route('/api/results/<scan_id>', methods=['GET'])
 def get_results(scan_id):
-    # Security: basic path traversal protection
-    if '..' in scan_id or '/' in scan_id or '\\' in scan_id or not scan_id.replace('-', '').isalnum():
+    import re
+    # Security: only allow a strict ASCII alphanumeric/hyphen scan ID (no
+    # unicode "alnum" tricks, no path separators or traversal sequences).
+    if not re.fullmatch(r'[A-Za-z0-9-]+', scan_id):
         return jsonify({'error': 'Invalid scan ID'}), 400
-        
-    file_path = os.path.join(app.config['RESULTS_DIR'], f"{scan_id}.json")
-    
+
+    results_dir = os.path.abspath(app.config['RESULTS_DIR'])
+    file_path = os.path.abspath(os.path.join(results_dir, f"{scan_id}.json"))
+
+    # Security: ensure the resolved path stays within RESULTS_DIR.
+    if os.path.commonpath([results_dir, file_path]) != results_dir:
+        return jsonify({'error': 'Invalid scan ID'}), 400
+
     if not os.path.exists(file_path):
         return jsonify({'error': 'Results not found'}), 404
     
