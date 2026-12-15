@@ -308,6 +308,52 @@ infrascan --framework ansible -f playbooks/ -f roles/
 
 **Scanner selection.** Docker Scout (fewer false positives) is used when Docker Hub credentials are available, since it requires a Docker login. Otherwise InfraScan falls back to Grype. Set `CONTAINER_SCANNER=grype` to always use Grype.
 
+**SBOM generation.** Use `--sbom DIRECTORY` to generate a separate
+Software Bill of Materials (SBOM) for each unique container image
+reference discovered in Docker Compose and Kubernetes manifests.
+The documents are saved in CycloneDX JSON format (`.cdx.json`),
+including detected packages, versions, and available license information.
+
+Local CLI:
+
+```bash
+python cli.py . --scanner containers --sbom ./sbom
+```
+
+Docker:
+
+```bash
+docker run --rm -v "$(pwd):/scan" soldevelo/infrascan /scan --scanner containers --sbom /scan/sbom
+```
+
+Generate SBOM documents alongside an HTML report:
+
+```bash
+python cli.py . --scanner containers --format html --out report.html --sbom ./sbom
+```
+
+- SBOM generation is disabled by default.
+- The option requires container scanning, either directly or as part
+  of a combined scan such as `comprehensive`.
+- Docker Scout generates SBOM documents independently of the configured
+  container vulnerability scanner. It must be installed when running
+  InfraScan locally and is already bundled in the Docker image.
+- Existing `--include`, `--exclude`, `CONTAINER_IGNORE_IMAGES`,
+  registry authentication, and `CONTAINER_SCAN_TIMEOUT` settings apply.
+- The output directory is created automatically when SBOM generation runs.
+  Relative paths are resolved from the current working directory.
+- When using Docker, the output directory must be writable and located
+  inside a mounted volume to retain the generated documents.
+- Filenames include a sanitized image reference and a deterministic hash
+  to avoid collisions between different image references.
+- SBOM documents are separate from vulnerability reports and do not
+  affect security grades.
+- If an image SBOM cannot be generated, InfraScan logs the error,
+  continues processing the remaining images, and exits with code 1
+  after writing the regular scan report.
+- Use a fresh output directory for each run to avoid mixing newly
+  generated documents with files from previous scans.
+
 **Registry credentials.** These settings are read from the container's environment, so pass them with `docker run -e` (the `infrascan` wrapper does not forward them).
 
 - Docker Hub: set `DOCKER_HUB_USERNAME` and `DOCKER_HUB_PASSWORD`. A Docker Hub entry in the container's Docker config (`$DOCKER_CONFIG/config.json`) also counts.

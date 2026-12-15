@@ -79,6 +79,7 @@ from scanner.image_utils import (
     drop_ignored_images,
 )
 from scanner.base import ScanResult
+from scanner.sbom import generate_sboms
 from scanner.epss import enrich_with_epss, epss_sort_value
 
 CHECKOV_SCANNER = CheckovScanner()
@@ -448,7 +449,7 @@ def _unscanned_container_result(path, files, reason):
         images_scanned=0,
     )
 
-def scan_directory(path, scanner_type='regex', framework='terraform', download_external_modules=False, included_paths=None, scan_info=None):
+def scan_directory(path, scanner_type='regex', framework='terraform', download_external_modules=False, included_paths=None, scan_info=None, sbom_output_dir=None):
     """
     Scan a directory for IaC issues.
     
@@ -463,6 +464,7 @@ def scan_directory(path, scanner_type='regex', framework='terraform', download_e
         framework: IaC framework type (terraform, kubernetes, cloudformation, auto)
         download_external_modules: Whether to download external modules
         included_paths: Optional list of specific files or directories to scan
+        sbom_output_dir: Optional directory for container SBOM documents.
         scan_info: Optional dict filled with container-scan coverage --
             'unscanned_images' (list of {image, file, reason}) and
             'container_images_total', plus 'container_images_scanned' (the
@@ -505,6 +507,12 @@ def scan_directory(path, scanner_type='regex', framework='terraform', download_e
     
     # Use set to avoid duplicates
     active_scanners = set(normalized_scanners)
+
+    if sbom_output_dir is not None and 'containers' not in active_scanners:
+        raise ValueError("SBOM generation requires container scanning")
+
+    if sbom_output_dir is not None and scan_info is not None:
+        scan_info['sbom_failures'] = []
     
     # Resolve included paths if provided
     resolved_files = None
@@ -685,6 +693,18 @@ def scan_directory(path, scanner_type='regex', framework='terraform', download_e
     extra_recommendations = []  # Track extra recommendations from container scanner
     if 'containers' in active_scanners and scan_infrastructure:
         stage_started, findings_before = time.monotonic(), len(results)
+        if sbom_output_dir is not None:
+            logger.info("Container SBOM generation...")
+
+            sbom_failures = generate_sboms(
+                path,
+                sbom_output_dir,
+                files=resolved_files,
+            )
+
+            if scan_info is not None:
+                scan_info['sbom_failures'] = sbom_failures
+
         logger.info("Container image scan...")
         container_scanner = get_container_scanner()
 
