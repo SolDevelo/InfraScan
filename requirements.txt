@@ -4,3 +4,4 @@ checkov>=3.0.0  # Optional: Advanced security and compliance scanning
 PyYAML  # Required for Docker Compose file parsing
 requests
 python-dotenv
+tomli==2.2.1; python_version < "3.11"

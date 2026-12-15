@@ -13,8 +13,8 @@ pipe: soldevelo/infrascan
 image: soldevelo/infrascan:latest
 description: >-
   Scan Terraform, Kubernetes and Docker for cost inefficiencies and security
-  issues. Posts a PR comment, a Code Insights report, and inline annotations
-  automatically.
+  issues, and Java dependencies for known vulnerabilities. Posts a PR comment,
+  a Code Insights report, and inline annotations automatically.
 maintainer: SolDevelo <support@soldevelo.com>
 repository: https://github.com/soldevelo/infrascan
 website: https://github.com/soldevelo/infrascan
@@ -47,7 +47,7 @@ variables:
     description: "Comma-separated paths to leave out of the scan, e.g. docs,tests,examples. A name without a slash matches at any depth, like .gitignore."
   - name: SCANNER
     default: comprehensive
-    description: "Scanner to run: regex, checkov, containers, or comprehensive."
+    description: "Scanner to run: regex, checkov, containers, dependencies, or comprehensive."
   - name: FORMAT
     default: html
     description: "Output format: text, json, or html."

@@ -69,7 +69,7 @@ The pipe maps its variables (see [pipe/README.md](../pipe/README.md)) onto these
 
 | Flag | Default | Description |
 |---|---|---|
-| `--scanner` | `comprehensive` | `regex`, `checkov`, `containers`, or `comprehensive` |
+| `--scanner` | `comprehensive` | `regex`, `checkov`, `containers`, `dependencies`, or `comprehensive` |
 | `--format` | `text` | `text`, `json`, or `html` |
 | `--out` | _(none)_ | Output file path |
 | `--framework` | `smart` | `smart`, `auto`, `terraform`, `kubernetes`, `cloudformation`, `helm`, `ansible`, `all` |
@@ -87,6 +87,37 @@ The pipe maps its variables (see [pipe/README.md](../pipe/README.md)) onto these
 | `--no-tips` | off | Leave out the line about InfraScan Cloud |
 
 The pipe does not expose `--pr-comment` or `--step-summary`; both stay at `true`.
+
+---
+
+## Java dependency scanning
+
+The default `SCANNER: comprehensive` includes Java dependency scanning.
+Use `SCANNER: dependencies` to scan Java libraries only.
+
+```yaml
+- pipe: docker://soldevelo/infrascan:latest
+  variables:
+    SCANNER: dependencies
+    FORMAT: html
+    OUT: infrascan-report.html
+    FAIL_ON: new_high_critical
+```
+
+Dependency vulnerabilities are included in PR comments,
+Code Insights reports, inline annotations and baseline comparisons.
+
+Maven resolution and Gradle lockfile scanning use OSV-Scanner.
+Gradle build files and version catalogs are inspected statically
+when resolved dependency versions are not available.
+
+Incomplete dependency coverage is reported without failing the
+pipeline solely because of network or resolution errors.
+Known vulnerabilities remain subject to `FAIL_ON`.
+
+See [Java dependency scanning](../README.md#java-dependency-scanning)
+for supported manifests, offline fallback, Gradle dependency locking
+and limitations.
 
 ---
 
