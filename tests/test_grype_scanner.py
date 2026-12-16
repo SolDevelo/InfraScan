@@ -2,8 +2,21 @@ import json
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from scanner import grype_scanner
 from scanner.grype_scanner import parse_grype_output
+
+
+@pytest.fixture(autouse=True)
+def _image_scanner_through_subprocess_run(monkeypatch):
+    """The scanner runs its image scans through image_utils.run_image_scanner (SIGTERM on a timeout, tested in
+    test_image_utils.py); these tests fake subprocess.run, so route the helper through it."""
+    monkeypatch.setattr(
+        grype_scanner,
+        "run_image_scanner",
+        lambda cmd, timeout: subprocess.run(cmd, capture_output=True, text=True, timeout=timeout),
+    )
 
 
 def test_parse_grype_vulnerability():

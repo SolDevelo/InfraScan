@@ -1,12 +1,18 @@
 
+import subprocess
+import sys
+import time
+
 import pytest
 
+from scanner import image_utils
 from scanner.image_utils import (
     find_compose_files,
     find_kubernetes_files,
     filter_container_files,
     image_scan_timeout,
     compose_env_files,
+    run_image_scanner,
 )
 
 
@@ -380,3 +386,41 @@ def test_extract_images_from_kubernetes(tmp_path):
     assert ("nginx:1.25", 8) in images
     assert ("python:3.9-slim", 10) in images
     assert len(images) == 2
+
+
+# A stand-in image scanner: writes a marker on SIGTERM (as Grype removes its stereoscope-* layers) and exits,
+# or ignores SIGTERM when told to.
+_FAKE_SCANNER = """
+import signal, sys, time
+marker, mode = sys.argv[1], sys.argv[2]
+def on_term(*_):
+    open(marker, "w").write("cleaned up")
+    sys.exit(143)
+signal.signal(signal.SIGTERM, signal.SIG_IGN if mode == "ignore" else on_term)
+print("started", flush=True)
+time.sleep(60)
+"""
+
+
+def test_run_image_scanner_returns_output():
+    result = run_image_scanner([sys.executable, "-c", "import sys; print('out'); print('err', file=sys.stderr)"], 10)
+    assert (result.returncode, result.stdout, result.stderr) == (0, "out\n", "err\n")
+
+
+def test_run_image_scanner_sigterms_on_timeout(tmp_path):
+    marker = tmp_path / "marker"
+    started = time.monotonic()
+    with pytest.raises(subprocess.TimeoutExpired):
+        run_image_scanner([sys.executable, "-c", _FAKE_SCANNER, str(marker), "term"], 1)
+    assert marker.read_text() == "cleaned up"  # it got SIGTERM, not SIGKILL
+    assert time.monotonic() - started < 10
+
+
+def test_run_image_scanner_kills_what_ignores_sigterm(tmp_path, monkeypatch):
+    monkeypatch.setattr(image_utils, "STOP_GRACE_SECONDS", 1)
+    marker = tmp_path / "marker"
+    started = time.monotonic()
+    with pytest.raises(subprocess.TimeoutExpired):
+        run_image_scanner([sys.executable, "-c", _FAKE_SCANNER, str(marker), "ignore"], 1)
+    assert not marker.exists()
+    assert time.monotonic() - started < 10

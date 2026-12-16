@@ -6,6 +6,17 @@ import pytest
 from scanner import docker_scout_scanner as scout
 
 
+@pytest.fixture(autouse=True)
+def _image_scanner_through_subprocess_run(monkeypatch):
+    """The scanner runs its image scans through image_utils.run_image_scanner (SIGTERM on a timeout, tested in
+    test_image_utils.py); these tests fake subprocess.run, so route the helper through it."""
+    monkeypatch.setattr(
+        scout,
+        "run_image_scanner",
+        lambda cmd, timeout: subprocess.run(cmd, capture_output=True, text=True, timeout=timeout),
+    )
+
+
 def test_extract_package_from_purl():
     package, version = scout.extract_package_from_purl(
         "Package: pkg:golang/github.com/example/library@1.2.3"
