@@ -93,6 +93,34 @@ DEFAULT_ENV_FILES = ('.env', '.env.example', '.env.sample')
 _env_file_cache: Dict[str, Dict[str, str]] = {}
 
 
+# How long a timed-out image scanner gets to exit after SIGTERM before SIGKILL.
+STOP_GRACE_SECONDS = 15
+
+
+def run_image_scanner(cmd: List[str], timeout: int) -> subprocess.CompletedProcess:
+    """Run an image scanner (grype, docker scout) like ``subprocess.run(cmd, capture_output=True, text=True,
+    timeout=timeout)``, but stop it with SIGTERM first when it times out (or the caller is interrupted).
+
+    ``subprocess.run`` SIGKILLs on a timeout, so Grype never removes the image layers it unpacked into
+    ``$TMPDIR/stereoscope-*`` (one large image left 25 GB behind). On SIGTERM it cleans them up and exits;
+    SIGKILL follows only if it hasn't exited within STOP_GRACE_SECONDS. Raises ``subprocess.TimeoutExpired``.
+    """
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+    except BaseException as exc:  # TimeoutExpired, KeyboardInterrupt, ...
+        proc.terminate()
+        try:
+            proc.communicate(timeout=STOP_GRACE_SECONDS)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()
+        if isinstance(exc, subprocess.TimeoutExpired):
+            raise subprocess.TimeoutExpired(cmd, timeout) from None
+        raise
+    return subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
+
+
 def image_scan_timeout() -> int:
     """Per-image scan timeout in seconds: CONTAINER_SCAN_TIMEOUT, default 300.
 

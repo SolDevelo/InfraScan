@@ -32,6 +32,7 @@ from scanner.image_utils import (
     drop_ignored_images,
     unresolved_image_reason,
     image_scan_timeout,
+    run_image_scanner,
 )
 
 logger = logging.getLogger(__name__)
@@ -557,12 +558,7 @@ def scan_image(
         if check_image_exists(image):
             cmd.append("--only-local")
             
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            timeout=image_scan_timeout()
-        )
+        result = run_image_scanner(cmd, image_scan_timeout())
         
         # 1. Detect Docker Hub login requirement specifically
         if result.returncode != 0 and ("Log in with your Docker ID" in result.stderr or "authentication required" in result.stderr.lower()):

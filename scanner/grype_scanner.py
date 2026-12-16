@@ -29,6 +29,7 @@ from scanner.image_utils import (
     image_registry,
     unresolved_image_reason,
     image_scan_timeout,
+    run_image_scanner,
 )
 
 logger = logging.getLogger(__name__)
@@ -281,14 +282,10 @@ def scan_image(image: str, compose_file: str, base_path: str, line: int = 0) -> 
     cmd = ["grype", image, "-o", "json"]
     timeout = image_scan_timeout()
     try:
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            # Covers grype's image pull and analysis, not just DB matching
-            # -- see image_scan_timeout() for why the default is generous.
-            timeout=timeout
-        )
+        # Covers grype's image pull and analysis, not just DB matching
+        # -- see image_scan_timeout() for why the default is generous.
+        # SIGTERM on timeout, so grype removes its unpacked image layers.
+        result = run_image_scanner(cmd, timeout)
     except subprocess.TimeoutExpired:
         return [], (f"timed out after {timeout}s pulling/scanning the image "
                     f"(raise CONTAINER_SCAN_TIMEOUT for large images)")
