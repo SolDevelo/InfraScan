@@ -10,10 +10,7 @@ __pycache__
 .vscode
 .idea
 
-# Exclude data directories that might have restricted permissions
-certbot/
-scan_results/
-feedback/
+# Exclude local environment files and reports
 .env
 .env.*
 report.html
@@ -21,3 +18,10 @@ report.html
 # Exclude unit test files from the production Docker image
 tests/
 pytest.ini
+
+# Protect local data from previous installations
+certbot/
+scan_results/
+feedback/
+data/feedback.json
+data/subscribers.json
