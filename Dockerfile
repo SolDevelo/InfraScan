@@ -3,6 +3,9 @@
 
 FROM python:3.9-slim
 
+# Install the pinned Syft release for container SBOM generation.
+COPY --from=anchore/syft:v1.54.0@sha256:0356562f495d432056237fbea5cbc2d4839c9c75cd500784a66de2e7cc95ca7c /syft /usr/local/bin/syft
+
 # Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1

@@ -125,6 +125,13 @@ def setup_args():
     )
     
     parser.add_argument(
+        "--sbom",
+        metavar="DIRECTORY",
+        help="Generate a CycloneDX JSON SBOM for each container image "
+             "and save it in the specified directory."
+    )
+
+    parser.add_argument(
         "--fail-on",
         choices=["never", "any", "high_critical", "grade_a", "grade_b", "grade_c", "grade_d", "grade_f",
                  "priority_critical", "priority_high", "priority_medium", "priority_low", "priority_info",
@@ -278,7 +285,26 @@ def setup_args():
         help="Print trigger patterns for the requested scanner as JSON and exit."
     )
 
-    return parser.parse_args()
+    args = parser.parse_args()
+
+    if args.sbom is not None:
+        selected_scanners = {
+            scanner.strip()
+            for scanner in args.scanner.split(",")
+        }
+
+        if not args.sbom.strip():
+            parser.error("--sbom requires a non-empty output directory")
+
+        if not selected_scanners.intersection(
+            {"containers", "comprehensive", "both"}
+        ):
+            parser.error(
+                "--sbom requires container scanning "
+                "(--scanner containers or comprehensive)"
+            )
+
+    return args
 
 def print_text_report(report_dict, resource_count, scanner_type):
     # Initialize colorama
@@ -708,6 +734,10 @@ def main():
             
         # Run Scanners
         scan_info = {}
+        scan_options = {}
+
+        if getattr(args, "sbom", None) is not None:
+            scan_options["sbom_output_dir"] = args.sbom
         excludes = normalize_excludes(args.exclude)
         if excludes:
             logger.info(f"Excluding: {', '.join(excludes)}")
@@ -719,6 +749,7 @@ def main():
                 download_external_modules=args.download_external_modules,
                 included_paths=args.include,
                 scan_info=scan_info,
+                **scan_options,
             )
 
         # Generate Report (cost estimation walks the tree again, so it needs
@@ -948,6 +979,13 @@ def main():
         failed_on_unscanned_images = should_fail_on_unscanned_images(
             args, report_dict
         )
+
+        sbom_failures = scan_info.get("sbom_failures", [])
+        if sbom_failures:
+            logger.warning(
+                "SBOM generation failed for %d image(s).",
+                len(sbom_failures),
+            )
 
         if failed_on_findings or failed_on_unscanned_images:
             _finish(started, 1)
