@@ -215,42 +215,14 @@ function initReport() {
         html += renderInsights(results, gradeReport);
         html += '<div id="soft-sell-slot"></div>';
 
-        html += '<div class="results-grid-layout">';
-
-        // Cost Column
-        if (showCost) {
-            html += renderColumn('Cost optimization', 'cost', costFindings,
-                costFindings.length > 0 ? renderFindingsList(costFindings) : emptyState('No cost issues found.'));
-        }
-
-        // IaC Security Column
-        if (showIaC) {
-            html += renderColumn('IaC security', 'security', iacSecurityFindings,
-                iacSecurityFindings.length > 0 ? renderFindingsList(iacSecurityFindings) : emptyState('No IaC security issues found.'));
-        }
-
-        // Container Security Column
-        if (showContainers) {
-            const images = new Set();
-            containerFindings.forEach(([, fs]) => fs.forEach(f => images.add(f.image || 'Unknown Image')));
-            html += renderColumn('Container security', 'container', containerFindings,
-                containerFindings.length > 0 ? renderContainerFindings(containerFindings) : emptyState('No container vulnerabilities found.'),
-                images.size ? `${images.size} ${images.size === 1 ? 'image' : 'images'}` : '');
-        }
-
-        html += '</div>';
-
-        if (showDependencies) {
-            html += renderDependencyFindings(
-                dependencyFindings,
-                dependencyTotal,
-                dependencyScanned,
-                dependencyCoverage,
-                gradeReport?.dependencies
-            );
-        }
+        html += renderFindingSections({
+            gradeReport, showCost, showIaC, showContainers, showDependencies,
+            costFindings, iacSecurityFindings, containerFindings, dependencyFindings,
+            dependencyTotal, dependencyScanned, dependencyCoverage
+        });
 
         resultsContent.innerHTML = html;
+        setupExpandButtons();
 
         // The "Want us to fix this?" card sits between the overview and the findings.
         const softSell = document.querySelector('.soft-sell');
@@ -264,20 +236,6 @@ function initReport() {
 
     function checkIcon() {
         return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
-    }
-
-    function renderColumn(title, kind, groups, body, countNote = '') {
-        const n = groups.length;
-        const count = countNote || (n ? `${n} ${n === 1 ? 'rule' : 'rules'}` : '');
-        return `
-            <section class="results-column card" aria-label="${escapeHtml(title)}">
-                <div class="column-header">
-                    <h2 class="column-title" data-kind="${kind}">${escapeHtml(title)}</h2>
-                    ${count ? `<span class="column-count">${escapeHtml(count)}</span>` : ''}
-                </div>
-                <div class="column-body">${body}</div>
-            </section>
-        `;
     }
 
     function renderScanHeader(metadata, summary) {
@@ -406,29 +364,371 @@ function initReport() {
         `;
     }
 
-    function renderDependencyFindings(
-        findings,
-        total,
-        scanned,
-        coverage,
-        grade
-    ) {
-        const severityOrder = {
-            Critical: 0,
-            High: 1,
-            Medium: 2,
-            Low: 3,
-            Info: 4
+    // ── Findings: one expandable list per category (InfraScan Cloud's grouped findings) ──
+    // Collapsed, a category shows its grade and statistics; expanded, one row per problem,
+    // and each row opens to its details. Native <details>, so it works by keyboard and
+    // screen reader without any script.
+
+    // Functions, not consts: displayResults() runs before later statements in initReport.
+    function sevRank(severity) {
+        return { critical: 0, high: 1, medium: 2, low: 3, info: 4 }[sevClass(severity)];
+    }
+
+    function worstSeverity(findings) {
+        return findings.reduce((w, f) => (sevRank(f.severity) < sevRank(w) ? f.severity : w), findings[0].severity);
+    }
+
+    function countBySeverity(findings) {
+        const counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+        findings.forEach(f => { counts[sevClass(f.severity)] += 1; });
+        return counts;
+    }
+
+    function plural(n, one, many) {
+        return `${n} ${n === 1 ? one : (many || one + 's')}`;
+    }
+
+    function hasFix(f) {
+        return !!(f.fix_version && f.fix_version !== 'N/A');
+    }
+
+    function compareVersions(a, b) {
+        return String(a).localeCompare(String(b), undefined, { numeric: true });
+    }
+
+    // What updating a package does (Cloud's packageFix): "update to 2.9.10.8" when every CVE
+    // has a fix (the highest fixed version covers them all), "2 of 6 have no fix yet" otherwise.
+    function packageFix(members) {
+        const fixed = members.filter(hasFix).map(f => f.fix_version);
+        if (fixed.length === 0) return 'no fix yet';
+        const highest = fixed.reduce((h, v) => (compareVersions(v, h) > 0 ? v : h));
+        if (fixed.length === members.length) return `update to ${highest}`;
+        return `${members.length - fixed.length} of ${members.length} have no fix yet`;
+    }
+
+    function rowChevron() {
+        return `<span class="row-chevron" aria-hidden="true">${chevron()}</span>`;
+    }
+
+    function categoryEmpty(title, grade, text) {
+        return `
+            <section class="category card is-empty" aria-label="${escapeHtml(title)}">
+                <div class="category-summary">
+                    <span class="row-chevron placeholder" aria-hidden="true"></span>
+                    ${grade ? gradeBox(grade.letter, 'sm', title) : ''}
+                    <div class="category-main">
+                        <h2 class="category-title">${escapeHtml(title)}</h2>
+                        <span class="category-stats status-ok">${checkIcon()}${escapeHtml(text)}</span>
+                    </div>
+                </div>
+            </section>
+        `;
+    }
+
+    function category({ kind, title, grade, stats, counts, aside, body }) {
+        return `
+            <details class="category card" data-kind="${kind}">
+                <summary class="category-summary">
+                    ${rowChevron()}
+                    ${grade ? gradeBox(grade.letter, 'sm', title) : ''}
+                    <div class="category-main">
+                        <h2 class="category-title">${escapeHtml(title)}</h2>
+                        <span class="category-stats">${stats}</span>
+                        ${severityCounts(counts)}
+                    </div>
+                    ${aside ? `<span class="category-aside">${aside}</span>` : ''}
+                </summary>
+                <div class="category-body">${body}</div>
+            </details>
+        `;
+    }
+
+    function renderFindingSections(ctx) {
+        const { gradeReport, showCost, showIaC, showContainers, showDependencies,
+            costFindings, iacSecurityFindings, containerFindings, dependencyFindings,
+            dependencyTotal, dependencyScanned, dependencyCoverage } = ctx;
+        const sections = [];
+
+        if (showCost) sections.push(renderCostCategory(costFindings, gradeReport));
+        if (showIaC) sections.push(renderIacCategory(iacSecurityFindings, gradeReport));
+        if (showContainers) sections.push(renderContainerCategory(containerFindings, gradeReport));
+        if (showDependencies) {
+            sections.push(renderDependencyCategory(dependencyFindings, dependencyTotal,
+                dependencyScanned, dependencyCoverage, gradeReport?.dependencies));
+        }
+        if (!sections.length) return '';
+
+        return `
+            <section class="findings" aria-labelledby="findings-heading">
+                <div class="findings-heading">
+                    <h2 id="findings-heading">Findings</h2>
+                    <div class="findings-actions">
+                        <button type="button" class="link-btn" data-expand="open">Expand all</button>
+                        <button type="button" class="link-btn" data-expand="close">Collapse all</button>
+                    </div>
+                </div>
+                ${sections.join('')}
+            </section>
+        `;
+    }
+
+    // "Expand all" opens the categories only: a container category can hold hundreds of CVEs.
+    function setupExpandButtons() {
+        document.querySelectorAll('.findings-actions [data-expand]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const open = btn.dataset.expand === 'open';
+                document.querySelectorAll('details.category').forEach(d => { d.open = open; });
+            });
+        });
+    }
+
+    // ── Cost and IaC: one row per rule ─────────────────────────────────────────
+
+    function renderCostCategory(groups, gradeReport) {
+        const title = 'Cost optimization';
+        if (!groups.length) return categoryEmpty(title, gradeReport?.cost, 'No cost issues found.');
+        const all = groups.flatMap(([, fs]) => fs);
+        const est = gradeReport?.metrics?.savings_estimate;
+        const lo = est?.low_usd_month || 0;
+        const hi = est?.high_usd_month || 0;
+        const fmt = n => `$${Math.round(n).toLocaleString('en-US')}`;
+        const aside = hi > 0
+            ? `<span class="aside-amount good">${lo === hi ? fmt(hi) : `${fmt(lo)} – ${fmt(hi)}`}<span class="saving-unit"> / mo</span></span><span class="aside-label">potential savings</span>`
+            : '';
+        return category({
+            kind: 'cost', title, grade: gradeReport?.cost,
+            stats: `${plural(groups.length, 'rule')} · ${plural(all.length, 'finding')}`,
+            counts: countBySeverity(all), aside,
+            body: `<ul class="row-list">${groups.map(g => `<li>${renderRuleRow(g)}</li>`).join('')}</ul>`
+        });
+    }
+
+    function renderIacCategory(groups, gradeReport) {
+        const title = 'IaC security';
+        if (!groups.length) return categoryEmpty(title, gradeReport?.security, 'No IaC security issues found.');
+        const all = groups.flatMap(([, fs]) => fs);
+        const files = new Set(all.map(f => f.file));
+        return category({
+            kind: 'security', title, grade: gradeReport?.security,
+            stats: `${plural(groups.length, 'check')} · ${plural(all.length, 'finding')} in ${plural(files.size, 'file')}`,
+            counts: countBySeverity(all), aside: '',
+            body: `<ul class="row-list">${groups.map(g => `<li>${renderRuleRow(g)}</li>`).join('')}</ul>`
+        });
+    }
+
+    // The savings of all occurrences of a cost rule: the amount for the row, the box for its details.
+    function ruleSavings(first, fileCount) {
+        const perFinding = currentGradeReport?.metrics?.savings_estimate?.per_finding || [];
+        const allMatches = perFinding.filter(pf => pf.rule_id === first.rule_id);
+        const totalLow  = allMatches.reduce((s, pf) => s + (pf.saving_low  || 0), 0);
+        const totalHigh = allMatches.reduce((s, pf) => s + (pf.saving_high || 0), 0);
+        const totalBefore = allMatches.reduce((s, pf) => s + (pf.before_usd || 0), 0);
+        // For confidence: use lowest across all matches
+        const confRank = { high: 2, medium: 1, low: 0 };
+        const minConf = allMatches.reduce((c, pf) => {
+            const r = confRank[pf.confidence] ?? 0;
+            return r < confRank[c] ? pf.confidence : c;
+        }, 'high');
+        if (totalHigh > 0) {
+            const fmt2 = n => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            const savingStr = Math.abs(totalLow - totalHigh) < 0.01
+                ? fmt2(totalLow)
+                : `${fmt2(totalLow)} – ${fmt2(totalHigh)}`;
+            const countNote = allMatches.length > 1 ? ` across ${allMatches.length} occurrences` : '';
+            const assumptions = allMatches[0]?.assumptions?.join('; ') || '';
+            let afterStr = '';
+            if (totalBefore > 0) {
+                const afterBest  = Math.max(0, totalBefore - totalHigh);
+                const afterWorst = Math.max(0, totalBefore - totalLow);
+                afterStr = Math.abs(afterBest - afterWorst) < 0.01
+                    ? fmt2(afterBest)
+                    : `${fmt2(afterBest)}–${fmt2(afterWorst)}`;
+            }
+            return {
+                amount: `${savingStr}<span class="saving-unit"> / mo</span>`,
+                box: `<div class="saving-box">
+                    <span class="saving-label">Estimated saving</span>
+                    <span class="saving-value" title="${escapeHtml(assumptions)}">${savingStr}<span class="saving-unit"> / mo</span></span>
+                    ${confidenceDot(minConf, assumptions)}
+                    <span class="saving-note">${countNote ? countNote.trim() : ''}${afterStr ? `${countNote ? ' · ' : ''}current ${fmt2(totalBefore)} → after ${afterStr}` : ''}</span>
+                </div>`
+            };
+        }
+        // Fall back to the static estimated_savings text — try to multiply by occurrence count
+        const rawSavings = first.estimated_savings || '';
+        if (!rawSavings) return { amount: '', box: '' };
+        let aggregatedSavings = rawSavings;
+        if (fileCount > 1) {
+            // Match "$10-50" or "$10–50" or "$10-50+"
+            const rangeMatch = rawSavings.match(/\$(\d+(?:\.\d+)?)\s*[-–]\s*\$?(\d+(?:\.\d+)?)\+?/);
+            // Match single "$10" or "$10+"
+            const singleMatch = !rangeMatch && rawSavings.match(/\$(\d+(?:\.\d+)?)\+?/);
+            if (rangeMatch) {
+                const lo = (parseFloat(rangeMatch[1]) * fileCount).toFixed(0);
+                const hi = (parseFloat(rangeMatch[2]) * fileCount).toFixed(0);
+                aggregatedSavings = `$${lo}–$${hi}/mo across ${fileCount} occurrences`;
+            } else if (singleMatch) {
+                const v = (parseFloat(singleMatch[1]) * fileCount).toFixed(0);
+                aggregatedSavings = `$${v}+/mo across ${fileCount} occurrences`;
+            }
+        }
+        return {
+            amount: '',
+            box: `<div class="saving-box">
+                <span class="saving-label">Potential savings</span>
+                <span class="saving-value text">${escapeHtml(aggregatedSavings)}</span>
+            </div>`
         };
+    }
 
-        const sortedFindings = [...findings].sort(
-            (a, b) =>
-                (severityOrder[a.severity] ?? 5) -
-                (severityOrder[b.severity] ?? 5)
-        );
+    function renderOccurrence(f) {
+        let text = `<span class="mono">${escapeHtml(f.file)}${f.line ? `:${escapeHtml(f.line)}` : ''}</span>`;
+        if (f.scanner === 'checkov' && f.match_content && f.match_content.startsWith('Resource: ')) {
+            // Checkov - show resource name
+            const resourceName = f.match_content.replace('Resource: ', '');
+            text = `<span class="mono">${escapeHtml(resourceName)}</span> <span class="occurrence-file mono">${escapeHtml(f.file)}:${escapeHtml(f.line)}</span>`;
+        }
+        const code = f.scanner !== 'checkov' && f.match_content
+            ? `<div class="code-block">${escapeHtml(f.match_content)}</div>` : '';
+        return `<li class="occurrence-item"><div>${text}</div>${code}</li>`;
+    }
 
+    function renderRuleRow([ruleId, findings]) {
+        const first = findings[0];
+        const n = findings.length;
+        const savings = first.scanner === 'regex' ? ruleSavings(first, n) : { amount: '', box: '' };
+        const where = first.scanner === 'checkov' ? plural(n, 'resource') : plural(n, 'location');
+        return `
+            <details class="finding-row">
+                <summary class="row-summary">
+                    ${rowChevron()}
+                    <span class="row-chip">${severityChip(worstSeverity(findings))}</span>
+                    <span class="row-main">
+                        <span class="row-title">${escapeHtml(first.rule_name)}</span>
+                        <span class="row-sub">${where} · <span class="mono">${escapeHtml(first.rule_id)}</span></span>
+                    </span>
+                    ${savings.amount ? `<span class="row-amount good">${savings.amount}</span>` : ''}
+                </summary>
+                <div class="row-body">
+                    ${first.description && first.description !== 'null'
+                        ? `<p class="finding-text" title="${escapeHtml(first.full_description || first.description)}">${escapeHtml(first.description)}</p>` : ''}
+                    ${savings.box}
+                    <div>
+                        <span class="section-label">${first.scanner === 'checkov' ? 'Resources' : 'Locations'}</span>
+                        <ul class="occurrences-list">${findings.map(renderOccurrence).join('')}</ul>
+                    </div>
+                    <div class="fix-block">
+                        <span class="section-label">How to fix</span>
+                        <div>${linkifyUrls(first.remediation, 500)}</div>
+                    </div>
+                </div>
+            </details>
+        `;
+    }
+
+    // ── Containers: image → severity → CVE ─────────────────────────────────────
+
+    function renderContainerCategory(groups, gradeReport) {
+        const title = 'Container security';
+        if (!groups.length) return categoryEmpty(title, gradeReport?.container, 'No container vulnerabilities found.');
+        const all = groups.flatMap(([, fs]) => fs);
+
+        // Group by image, worst image first
+        const imageMap = {};
+        all.forEach(f => {
+            const image = f.image || 'Unknown Image';
+            (imageMap[image] = imageMap[image] || []).push(f);
+        });
+        const images = Object.entries(imageMap).sort(([, a], [, b]) =>
+            sevRank(worstSeverity(a)) - sevRank(worstSeverity(b)) || b.length - a.length);
+
+        const packages = new Set(all.map(f => `${f.image}|${f.package}@${f.package_version}`));
+        const fixable = all.filter(hasFix).length;
+        const notable = all.filter(isNotableEpss).length;
+        const stats = [
+            plural(images.length, 'image'),
+            `${plural(all.length, 'vulnerability', 'vulnerabilities')} in ${plural(packages.size, 'package')}`,
+            fixable ? `fix available for ${fixable}` : '',
+            notable ? `<span class="epss-notice" title="EPSS (FIRST.org): probability of exploitation in the next 30 days">${notable} with EPSS ≥ 10%</span>` : ''
+        ].filter(Boolean).join(' · ');
+
+        return category({
+            kind: 'container', title, grade: gradeReport?.container, stats,
+            counts: countBySeverity(all), aside: '',
+            body: `<ul class="row-list">${images.map(([image, fs]) => `<li>${renderImageRow(image, fs)}</li>`).join('')}</ul>`
+        });
+    }
+
+    function renderImageRow(image, findings) {
+        const packages = new Set(findings.map(f => `${f.package}@${f.package_version}`));
+        const fixable = findings.filter(hasFix).length;
+        const notable = findings.filter(isNotableEpss).length;
+        // Most likely exploited (EPSS) first within a severity
+        const bySeverity = ['Critical', 'High', 'Medium', 'Low', 'Info']
+            .map(s => [s, findings.filter(f => sevClass(f.severity) === s.toLowerCase()).sort(byEpssDesc)])
+            .filter(([, vulns]) => vulns.length);
+        return `
+            <details class="finding-row">
+                <summary class="row-summary">
+                    ${rowChevron()}
+                    <span class="row-chip">${severityChip(worstSeverity(findings))}</span>
+                    <span class="row-main">
+                        <span class="row-title mono">${escapeHtml(image)}</span>
+                        <span class="row-sub">${plural(findings.length, 'vulnerability', 'vulnerabilities')} in ${plural(packages.size, 'package')}${fixable ? ` · <span class="fixable-notice">fix available for ${fixable}</span>` : ''}${notable ? ` · <span class="epss-notice">${notable} with EPSS ≥ 10%</span>` : ''}</span>
+                        ${severityCounts(countBySeverity(findings))}
+                    </span>
+                </summary>
+                <div class="row-body flush">
+                    ${bySeverity.map(([severity, vulns], i) => `
+                        <details class="severity-group"${i === 0 ? ' open' : ''}>
+                            <summary class="group-summary">${rowChevron()}${severityChip(severity)}<span class="group-count">${vulns.length}</span></summary>
+                            <ul class="row-list nested">${vulns.map(v => `<li>${renderCveRow(v)}</li>`).join('')}</ul>
+                        </details>
+                    `).join('')}
+                </div>
+            </details>
+        `;
+    }
+
+    function renderCveRow(v) {
+        const fix = hasFix(v) ? ` → ${escapeHtml(v.fix_version)}` : '';
+        const shortDesc = v.description ? v.description.substring(0, 90) + (v.description.length > 90 ? '…' : '') : '';
+        return `
+            <details class="finding-row cve-row">
+                <summary class="row-summary">
+                    ${rowChevron()}
+                    <span class="row-main">
+                        <span class="row-title"><span class="mono">${escapeHtml(v.rule_id)}</span> ${renderEpssChip(v)}</span>
+                        <span class="row-sub mono">${escapeHtml(v.package)}@${escapeHtml(v.package_version)}${fix}</span>
+                        ${shortDesc ? `<span class="row-sub">${escapeHtml(shortDesc)}</span>` : ''}
+                    </span>
+                </summary>
+                <div class="row-body">
+                    ${(v.full_description || v.description) ? `
+                        <div class="cve-detail-section">
+                            <span class="section-label">Description</span>
+                            <div class="markdown-rendered">${escapeHtml(v.description || v.full_description)}</div>
+                        </div>` : ''}
+                    ${renderEpssDetail(v)}
+                    <div class="cve-detail-section">
+                        <span class="section-label">Package</span>
+                        <div class="mono">${escapeHtml(v.package)}@${escapeHtml(v.package_version)}</div>
+                    </div>
+                    ${v.remediation ? `
+                        <div class="fix-block">
+                            <span class="section-label">${hasFix(v) ? 'How to fix' : 'Status'}</span>
+                            <div>${linkifyUrls(v.remediation, 500)}</div>
+                        </div>` : ''}
+                </div>
+            </details>
+        `;
+    }
+
+    // ── Java dependencies: package → CVE ───────────────────────────────────────
+
+    function renderDependencyCategory(findings, total, scanned, coverage, grade) {
+        const title = 'Java dependencies';
         let emptyMessage = 'No Java dependency vulnerabilities found.';
-
         if (total === 0 && findings.length === 0) {
             emptyMessage = 'No supported Java dependency manifests found.';
         } else if (scanned === 0) {
@@ -437,166 +737,97 @@ function initReport() {
             emptyMessage = 'No vulnerabilities found in checked dependencies. Coverage is incomplete.';
         }
 
+        const coverageBox = coverage.length ? `
+            <div class="coverage-box">
+                <span class="section-label">Dependency scan coverage</span>
+                ${coverage.map(entry => `
+                    <div class="coverage-item">
+                        <div><span class="mono">${escapeHtml(entry.file)}</span>
+                            <span class="status-tag">${escapeHtml(String(entry.status || 'unknown').toUpperCase())}</span></div>
+                        <div class="muted wrap-anywhere">${escapeHtml(entry.reason)}</div>
+                    </div>
+                `).join('')}
+            </div>` : '';
+
+        const manifests = `${escapeHtml(scanned)}/${escapeHtml(total)} manifests scanned`;
+        if (!findings.length) {
+            // Still expandable when there is coverage to explain.
+            if (!coverage.length) return categoryEmpty(title, grade, emptyMessage);
+            return category({
+                kind: 'dependencies', title, grade,
+                stats: `${manifests} · ${escapeHtml(emptyMessage)}`, counts: null, aside: '',
+                body: `<div class="category-pad">${coverageBox}</div>`
+            });
+        }
+
+        // One row per package and version: one update fixes all of its CVEs.
+        const pkgMap = {};
+        findings.forEach(f => {
+            const key = `${f.package || 'Unknown'}@${f.package_version || ''}`;
+            (pkgMap[key] = pkgMap[key] || []).push(f);
+        });
+        const pkgs = Object.values(pkgMap)
+            .map(members => [...members].sort((a, b) => sevRank(a.severity) - sevRank(b.severity)))
+            .sort((a, b) => sevRank(a[0].severity) - sevRank(b[0].severity) || b.length - a.length);
+        const fixable = findings.filter(hasFix).length;
+
+        return category({
+            kind: 'dependencies', title, grade,
+            stats: [manifests,
+                `${plural(findings.length, 'vulnerability', 'vulnerabilities')} in ${plural(pkgs.length, 'package')}`,
+                fixable ? `fix available for ${fixable}` : '',
+                coverage.length ? '<span class="epss-notice">coverage incomplete</span>' : ''
+            ].filter(Boolean).join(' · '),
+            counts: countBySeverity(findings), aside: '',
+            body: `${coverageBox ? `<div class="category-pad">${coverageBox}</div>` : ''}
+                <ul class="row-list">${pkgs.map(members => `<li>${renderPackageRow(members)}</li>`).join('')}</ul>`
+        });
+    }
+
+    function renderPackageRow(members) {
+        const lead = members[0];
         return `
-            <section class="card dependency-section" aria-labelledby="deps-heading">
-                <div class="column-header">
-                    <h2 class="column-title" data-kind="dependencies" id="deps-heading">Java dependency security</h2>
-                    <span class="column-count">${sortedFindings.length} ${sortedFindings.length === 1 ? 'vulnerability' : 'vulnerabilities'}</span>
+            <details class="finding-row">
+                <summary class="row-summary">
+                    ${rowChevron()}
+                    <span class="row-chip">${severityChip(worstSeverity(members))}</span>
+                    <span class="row-main">
+                        <span class="row-title">${escapeHtml(lead.package || 'Unknown')} <span class="mono muted">${escapeHtml(lead.package_version || '')}</span></span>
+                        <span class="row-sub">${plural(members.length, 'vulnerability', 'vulnerabilities')} · ${escapeHtml(packageFix(members))} · <span class="mono">${escapeHtml(lead.file)}${lead.line ? `:${escapeHtml(lead.line)}` : ''}</span></span>
+                    </span>
+                </summary>
+                <div class="row-body flush">
+                    <ul class="row-list nested">${members.map(f => `<li>${renderDependencyCveRow(f)}</li>`).join('')}</ul>
                 </div>
-                <div class="column-body">
-                    <dl class="facts compact">
-                        ${!grade ? fact('Dependency security', 'N/A') : ''}
-                        ${fact('Manifests scanned', `${escapeHtml(scanned)}/${escapeHtml(total)}`)}
-                        ${fact('Total vulnerabilities', escapeHtml(sortedFindings.length))}
-                    </dl>
-
-                    ${coverage.length ? `
-                        <div class="coverage-box">
-                            <h3 class="section-label">Dependency scan coverage</h3>
-                            ${coverage.map(entry => `
-                                <div class="coverage-item">
-                                    <div><span class="mono">${escapeHtml(entry.file)}</span>
-                                        <span class="status-tag">${escapeHtml(String(entry.status || 'unknown').toUpperCase())}</span></div>
-                                    <div class="muted wrap-anywhere">${escapeHtml(entry.reason)}</div>
-                                </div>
-                            `).join('')}
-                        </div>
-                    ` : ''}
-
-                    ${sortedFindings.length ? `<div class="dependency-grid">${sortedFindings.map(
-                        finding => `
-                            <article class="finding-card">
-                                <div class="finding-header">
-                                    ${severityChip(finding.severity)}
-                                    <span class="rule-id">${escapeHtml(finding.rule_id)}</span>
-                                </div>
-                                <h3 class="finding-title">${escapeHtml(finding.package || 'Unknown')}</h3>
-                                <p class="finding-text">${escapeHtml(finding.description || finding.rule_name || '')}</p>
-                                <dl class="kv">
-                                    <dt>Installed version</dt><dd class="mono">${escapeHtml(finding.package_version || 'Unknown')}</dd>
-                                    <dt>Fixed version</dt><dd class="mono">${escapeHtml(finding.fix_version || 'N/A')}</dd>
-                                    <dt>Manifest</dt><dd class="mono">${escapeHtml(finding.file)}${finding.line ? `:${escapeHtml(finding.line)}` : ''}</dd>
-                                </dl>
-                                ${finding.remediation ? `
-                                    <div class="fix-block">
-                                        <span class="section-label">How to fix</span>
-                                        <div>${escapeHtml(finding.remediation)}</div>
-                                    </div>
-                                ` : ''}
-                            </article>
-                        `
-                    ).join('')}</div>` : emptyState(emptyMessage)}
-                </div>
-            </section>
+            </details>
         `;
     }
 
-    function renderFindingsList(groups) {
-        return groups.map(([ruleId, findings]) => {
-            const first = findings[0];
-            const fileCount = findings.length;
-            return `
-                <article class="finding-card">
-                    <div class="finding-header">
-                        ${severityChip(first.severity)}
-                        <span class="rule-id">${escapeHtml(first.rule_id)}</span>
-                    </div>
-                    <h3 class="finding-title">${escapeHtml(first.rule_name)}</h3>
-                ${first.description && first.description !== 'null' ? `
-                <p class="finding-text" title="${escapeHtml(first.full_description || first.description)}">${escapeHtml(first.description)}</p>
-                ` : ''}
-                ${first.scanner === 'regex' ? (() => {
-                    // Aggregate savings across ALL occurrences of this rule
-                    const perFinding = currentGradeReport?.metrics?.savings_estimate?.per_finding || [];
-                    const allMatches = perFinding.filter(pf => pf.rule_id === first.rule_id);
-                    const totalLow  = allMatches.reduce((s, pf) => s + (pf.saving_low  || 0), 0);
-                    const totalHigh = allMatches.reduce((s, pf) => s + (pf.saving_high || 0), 0);
-                    const totalBefore = allMatches.reduce((s, pf) => s + (pf.before_usd || 0), 0);
-                    // For confidence: use lowest across all matches
-                    const confRank = { high: 2, medium: 1, low: 0 };
-                    const minConf = allMatches.reduce((c, pf) => {
-                        const r = confRank[pf.confidence] ?? 0;
-                        return r < confRank[c] ? pf.confidence : c;
-                    }, 'high');
-                    if (totalHigh > 0) {
-                        const fmt2 = n => `$${n.toFixed(2)}`;
-                        const savingStr = Math.abs(totalLow - totalHigh) < 0.01
-                            ? fmt2(totalLow)
-                            : `${fmt2(totalLow)} – ${fmt2(totalHigh)}`;
-                        const countNote = allMatches.length > 1 ? ` across ${allMatches.length} occurrences` : '';
-                        const assumptions = allMatches[0]?.assumptions?.join('; ') || '';
-                        let afterStr = '';
-                        if (totalBefore > 0) {
-                            const afterBest  = Math.max(0, totalBefore - totalHigh);
-                            const afterWorst = Math.max(0, totalBefore - totalLow);
-                            afterStr = Math.abs(afterBest - afterWorst) < 0.01
-                                ? fmt2(afterBest)
-                                : `${fmt2(afterBest)}–${fmt2(afterWorst)}`;
-                        }
-                        return `<div class="saving-box">
-                            <span class="saving-label">Estimated saving</span>
-                            <span class="saving-value" title="${escapeHtml(assumptions)}">${savingStr}<span class="saving-unit"> / mo</span></span>
-                            ${confidenceDot(minConf, assumptions)}
-                            <span class="saving-note">${countNote ? countNote.trim() : ''}${afterStr ? `${countNote ? ' · ' : ''}current ${fmt2(totalBefore)} → after ${afterStr}` : ''}</span>
-                        </div>`;
-                    }
-                    // Fall back to the static estimated_savings text — try to multiply by occurrence count
-                    const rawSavings = first.estimated_savings || '';
-                    let aggregatedSavings = rawSavings;
-                    if (fileCount > 1 && rawSavings) {
-                        // Match "$10-50" or "$10–50" or "$10-50+"
-                        const rangeMatch = rawSavings.match(/\$(\d+(?:\.\d+)?)\s*[-–]\s*\$?(\d+(?:\.\d+)?)\+?/);
-                        // Match single "$10" or "$10+"
-                        const singleMatch = !rangeMatch && rawSavings.match(/\$(\d+(?:\.\d+)?)\+?/);
-                        if (rangeMatch) {
-                            const lo = (parseFloat(rangeMatch[1]) * fileCount).toFixed(0);
-                            const hi = (parseFloat(rangeMatch[2]) * fileCount).toFixed(0);
-                            aggregatedSavings = `$${lo}–$${hi}/mo across ${fileCount} occurrences`;
-                        } else if (singleMatch) {
-                            const v = (parseFloat(singleMatch[1]) * fileCount).toFixed(0);
-                            aggregatedSavings = `$${v}+/mo across ${fileCount} occurrences`;
-                        }
-                    }
-                    return `<div class="saving-box">
-                        <span class="saving-label">Potential savings</span>
-                        <span class="saving-value text">${escapeHtml(aggregatedSavings)}</span>
-                    </div>`;
-                })() : ''}
-                <details class="occurrences-expand">
-                    <summary class="occurrences-summary">
-                        ${chevron()}
-                        <span>${fileCount} ${fileCount === 1 ? 'location' : 'locations'}</span>
-                    </summary>
-                <div class="occurrences-list">
-                    ${findings.map(f => {
-                // Different display for different scanners
-                let displayText = `<span class="mono">${escapeHtml(f.file)}${f.line ? `:${escapeHtml(f.line)}` : ''}</span>`;
-
-                if (f.scanner === 'checkov' && f.match_content && f.match_content.startsWith('Resource: ')) {
-                    // Checkov - show resource name
-                    const resourceName = f.match_content.replace('Resource: ', '');
-                    displayText = `<span class="mono">${escapeHtml(resourceName)}</span> <span class="occurrence-file mono">${escapeHtml(f.file)}:${escapeHtml(f.line)}</span>`;
-                } else if ((f.scanner === 'docker-scout' || f.scanner === 'grype') && f.image) {
-                    // Docker Scout / Grype - show image and package info
-                    const cveNumber = f.rule_id || 'UNKNOWN';
-                    displayText = `<span class="mono">${escapeHtml(f.image)}</span><br/><span class="occurrence-file">Package: ${escapeHtml(f.package)}@${escapeHtml(f.package_version)}</span><br/><span class="occurrence-cve mono">${escapeHtml(cveNumber)}</span>`;
-                }
-
-                return `
-                        <div class="occurrence-item">
-                            <div>${displayText}</div>
-                            ${f.scanner !== 'checkov' && f.scanner !== 'docker-scout' && f.scanner !== 'grype' && f.match_content ? `<div class="code-block">${escapeHtml(f.match_content)}</div>` : ''}
-                        </div>
-                    `}).join('')}
+    function renderDependencyCveRow(f) {
+        return `
+            <details class="finding-row cve-row">
+                <summary class="row-summary">
+                    ${rowChevron()}
+                    <span class="row-chip">${severityChip(f.severity)}</span>
+                    <span class="row-main">
+                        <span class="row-title mono">${escapeHtml(f.rule_id)}</span>
+                        <span class="row-sub">${escapeHtml(f.description || f.rule_name || '')}</span>
+                    </span>
+                </summary>
+                <div class="row-body">
+                    <dl class="kv">
+                        <dt>Installed version</dt><dd class="mono">${escapeHtml(f.package_version || 'Unknown')}</dd>
+                        <dt>Fixed version</dt><dd class="mono">${escapeHtml(f.fix_version || 'N/A')}</dd>
+                        <dt>Manifest</dt><dd class="mono">${escapeHtml(f.file)}${f.line ? `:${escapeHtml(f.line)}` : ''}</dd>
+                    </dl>
+                    ${f.remediation ? `
+                        <div class="fix-block">
+                            <span class="section-label">How to fix</span>
+                            <div>${escapeHtml(f.remediation)}</div>
+                        </div>` : ''}
                 </div>
-                </details>
-                <div class="fix-block">
-                    <span class="section-label">How to fix</span>
-                    <div>${linkifyUrls(first.remediation, 500)}</div>
-                </div>
-            </article>
+            </details>
         `;
-        }).join('');
     }
 
     // EPSS (FIRST.org): probability, 0-1, that a CVE is exploited in the next
@@ -631,142 +862,6 @@ function initReport() {
                     <span class="section-label">Exploit probability (<a href="https://www.first.org/epss/" target="_blank" rel="noopener noreferrer" class="remediation-link">EPSS</a>)</span>
                     <div>${formatEpssPct(f.epss_score)} chance of exploitation in the next 30 days${pctl}${date}</div>
                 </div>`;
-    }
-
-    function renderContainerFindings(groups) {
-        // Flatten all findings from groups
-        const allFindings = [];
-        groups.forEach(([ruleId, findings]) => {
-            findings.forEach(f => allFindings.push(f));
-        });
-
-        // Group by image
-        const imageMap = {};
-        allFindings.forEach(finding => {
-            const image = finding.image || 'Unknown Image';
-            if (!imageMap[image]) {
-                imageMap[image] = [];
-            }
-            imageMap[image].push(finding);
-        });
-
-        // Sort images by severity (worst first)
-        const severityValue = { 'Critical': 4, 'High': 3, 'Medium': 2, 'Low': 1, 'Info': 0 };
-        const sortedImages = Object.entries(imageMap).sort((a, b) => {
-            const maxSevA = Math.max(...a[1].map(f => severityValue[f.severity] || 0));
-            const maxSevB = Math.max(...b[1].map(f => severityValue[f.severity] || 0));
-            return maxSevB - maxSevA;
-        });
-
-        return sortedImages.map(([image, findings]) => {
-            // Count by severity
-            const severityCount = { 'Critical': 0, 'High': 0, 'Medium': 0, 'Low': 0 };
-            const packages = new Set();
-            let fixableCount = 0;
-            let notableEpssCount = 0;
-
-            findings.forEach(f => {
-                severityCount[f.severity] = (severityCount[f.severity] || 0) + 1;
-                if (f.package) packages.add(f.package);
-                if (f.fix_version && f.fix_version !== 'N/A' && f.fix_version !== null) fixableCount++;
-                if (isNotableEpss(f)) notableEpssCount++;
-            });
-
-            const imageId = `image-${image.replace(/[^a-zA-Z0-9]/g, '-')}`;
-
-            // Group findings by severity for display, most likely exploited (EPSS) first
-            const bySeverity = {
-                'Critical': findings.filter(f => f.severity === 'Critical').sort(byEpssDesc),
-                'High': findings.filter(f => f.severity === 'High').sort(byEpssDesc),
-                'Medium': findings.filter(f => f.severity === 'Medium').sort(byEpssDesc),
-                'Low': findings.filter(f => f.severity === 'Low').sort(byEpssDesc)
-            };
-
-            // Determine which severity group to auto-expand (highest with findings)
-            const firstNonEmptySeverity =
-                bySeverity.Critical.length > 0 ? 'Critical' :
-                    bySeverity.High.length > 0 ? 'High' :
-                        bySeverity.Medium.length > 0 ? 'Medium' :
-                            bySeverity.Low.length > 0 ? 'Low' : '';
-
-            return `
-                <article class="image-card">
-                    <button type="button" class="image-card-header" aria-expanded="false" aria-controls="${imageId}" onclick="toggleImageCard('${imageId}')">
-                        <span class="image-card-title">
-                            <span class="image-name mono">${escapeHtml(image)}</span>
-                            <span class="expand-icon" id="${imageId}-icon">${chevron()}</span>
-                        </span>
-                        <span class="severity-counts">
-                            ${['Critical', 'High', 'Medium', 'Low'].filter(s => severityCount[s] > 0).map(s => severityCount_(s, severityCount[s])).join('')}
-                        </span>
-                        <span class="image-meta">
-                            <span>${packages.size} ${packages.size === 1 ? 'package' : 'packages'} affected</span>
-                            ${fixableCount > 0 ? `<span class="fixable-notice">Fix available for ${fixableCount} ${fixableCount === 1 ? 'issue' : 'issues'}</span>` : ''}
-                            ${notableEpssCount > 0 ? `<span class="epss-notice" title="EPSS (FIRST.org): probability of exploitation in the next 30 days">${notableEpssCount} ${notableEpssCount === 1 ? 'CVE' : 'CVEs'} with EPSS ≥ 10%</span>` : ''}
-                        </span>
-                    </button>
-                    <div class="image-card-content" id="${imageId}" style="display: none;">
-                        ${Object.entries(bySeverity).map(([severity, vulns]) => {
-                if (vulns.length === 0) return '';
-                const severityGroupId = `severity-${imageId}-${severity}`;
-
-                // Auto-expand the highest severity group with findings
-                const isExpanded = severity === firstNonEmptySeverity;
-
-                return `
-                                <div class="severity-group">
-                                    <button type="button" class="severity-group-header" aria-expanded="${isExpanded}" aria-controls="${severityGroupId}" onclick="toggleSeverityGroup('${severityGroupId}')">
-                                        <span class="severity-expand-icon${isExpanded ? ' open' : ''}" id="${severityGroupId}-icon">${chevron()}</span>
-                                        ${severityChip(severity)}
-                                        <span class="group-count">${vulns.length}</span>
-                                    </button>
-                                    <div class="cve-list" id="${severityGroupId}" style="display: ${isExpanded ? 'flex' : 'none'};">
-                                        ${vulns.map((v, idx) => {
-                    const cveId = `cve-${imageId}-${severity}-${idx}`;
-                    return `
-                                                <div class="cve-item">
-                                                    <button type="button" class="cve-summary" aria-expanded="false" aria-controls="${cveId}" onclick="toggleCVE('${cveId}')">
-                                                        <span class="cve-id mono">${escapeHtml(v.rule_id)}</span>
-                                                        ${renderEpssChip(v)}
-                                                        <span class="cve-package mono">${escapeHtml(v.package)}@${escapeHtml(v.package_version)}${v.fix_version && v.fix_version !== 'N/A' && v.fix_version !== null ? ` → ${escapeHtml(v.fix_version)}` : ''}</span>
-                                                        <span class="cve-short-desc">${v.description ? escapeHtml(v.description.substring(0, 60) + (v.description.length > 60 ? '...' : '')) : ''}</span>
-                                                        <span class="cve-expand-icon" id="${cveId}-icon">${chevron()}</span>
-                                                    </button>
-                                                    <div class="cve-details" id="${cveId}" style="display: none;">
-                                                        ${(v.full_description || v.description) ? `
-                                                            <div class="cve-detail-section">
-                                                                <span class="section-label">Description</span>
-                                                                <div class="markdown-rendered">${escapeHtml(v.description || v.full_description)}</div>
-                                                            </div>
-                                                        ` : ''}
-                                                        ${renderEpssDetail(v)}
-                                                        <div class="cve-detail-section">
-                                                            <span class="section-label">Package</span>
-                                                            <div class="mono">${escapeHtml(v.package)}@${escapeHtml(v.package_version)}</div>
-                                                        </div>
-                                                        ${v.remediation ? `
-                                                            <div class="cve-detail-section">
-                                                                <span class="section-label">${v.fix_version && v.fix_version !== 'N/A' && v.fix_version !== null ? 'How to fix' : 'Status'}</span>
-                                                                <div>${linkifyUrls(v.remediation, 500)}</div>
-                                                            </div>
-                                                        ` : ''}
-                                                    </div>
-                                                </div>
-                                            `;
-                }).join('')}
-                                    </div>
-                                </div>
-                            `;
-            }).join('')}
-                    </div>
-                </article>
-            `;
-        }).join('');
-    }
-
-    // Wrapper so the per-image `severityCount` object above doesn't shadow the chip helper.
-    function severityCount_(severity, n) {
-        return severityCount(severity, n);
     }
 
     function groupByRule(results) {
@@ -1025,28 +1120,4 @@ if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initReport);
 } else {
     initReport();
-}
-
-// Expand/collapse helpers, called from inline onclick handlers in the rendered report.
-function toggleSection(contentId, openDisplay) {
-    const content = document.getElementById(contentId);
-    const icon = document.getElementById(`${contentId}-icon`);
-    if (!content) return;
-    const open = content.style.display === 'none';
-    content.style.display = open ? openDisplay : 'none';
-    if (icon) icon.classList.toggle('open', open);
-    const control = document.querySelector(`[aria-controls="${contentId}"]`);
-    if (control) control.setAttribute('aria-expanded', String(open));
-}
-
-function toggleImageCard(imageId) {
-    toggleSection(imageId, 'block');
-}
-
-function toggleSeverityGroup(severityGroupId) {
-    toggleSection(severityGroupId, 'flex');
-}
-
-function toggleCVE(cveId) {
-    toggleSection(cveId, 'block');
 }

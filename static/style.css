@@ -834,46 +834,269 @@ button:not(:disabled) {
     color: var(--muted);
 }
 
-/* ── Findings ──────────────────────────────────────────────────────────────── */
+/* ── Findings: one expandable list per category (Cloud's grouped findings) ─── */
 
-.results-grid-layout {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    align-items: start;
-    gap: 16px;
+.findings {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
-.results-column,
-.dependency-section {
-    min-width: 0;
-    overflow: hidden;
-}
-
-.column-header {
+.findings-heading {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: 4px 12px;
+    margin-top: 8px;
+}
+
+.findings-heading h2 {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.findings-actions {
+    display: flex;
+    gap: 14px;
+}
+
+.link-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font-size: 13px;
+}
+
+.link-btn:hover {
+    text-decoration: underline;
+}
+
+.category {
+    min-width: 0;
+    overflow: hidden;
+}
+
+details > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+details > summary::-webkit-details-marker {
+    display: none;
+}
+
+.row-chevron {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 14px;
+    margin-top: 3px;
+    color: var(--faint);
+}
+
+.row-chevron.placeholder {
+    visibility: hidden;
+}
+
+details[open] > summary > .row-chevron .chevron {
+    transform: rotate(90deg);
+}
+
+.category-summary {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 12px;
     padding: 16px 18px;
+}
+
+.category-summary .grade-box {
+    margin-top: 1px;
+}
+
+details.category > .category-summary:hover {
+    background: var(--panel2);
+}
+
+details.category[open] > .category-summary {
     border-bottom: 1px solid var(--line);
 }
 
-.column-title {
+.category-main {
+    display: flex;
+    min-width: 0;
+    flex-grow: 1;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.category-title {
     font-size: 17px;
     font-weight: 600;
 }
 
-.column-count {
-    color: var(--faint);
+.category-stats {
+    color: var(--muted);
     font-size: 13px;
+    overflow-wrap: anywhere;
 }
 
-.column-body {
+.category-stats.status-ok {
+    color: var(--good);
+}
+
+.category-main .severity-counts {
+    margin-top: 4px;
+}
+
+.category-aside {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+}
+
+.aside-amount {
+    font-size: 20px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.aside-label {
+    color: var(--faint);
+    font-size: 12px;
+}
+
+.category-pad {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+}
+
+/* Rows: chevron, severity chip in its own column, title and summary, amount on the right. */
+.row-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.row-list > li + li {
+    border-top: 1px solid var(--line);
+}
+
+.row-list.nested {
+    border-top: 1px solid var(--line);
+}
+
+.row-summary {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 18px;
+}
+
+.row-summary:hover,
+.finding-row[open] > .row-summary {
+    background: var(--panel2);
+}
+
+.row-chip {
+    flex-shrink: 0;
+    width: 76px;
+}
+
+.row-main {
+    display: flex;
+    min-width: 0;
+    flex-grow: 1;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.row-title {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.row-sub {
+    color: var(--muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.row-main .severity-counts {
+    margin-top: 3px;
+}
+
+.row-amount {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Details of an open row, indented to line up with the title. */
+.row-body {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 14px;
+    padding: 4px 18px 16px 44px;
+    background: var(--panel2);
+}
+
+.row-body.flush {
+    padding: 0 0 0 26px;
+    gap: 0;
+}
+
+.row-body .fix-block,
+.row-body .saving-box,
+.row-body .occurrence-item {
+    background: var(--panel);
+}
+
+.row-body .code-block {
+    background: var(--code);
+}
+
+/* Nested lists (CVEs, packages) sit on the panel colour so each level stands out. */
+.row-body.flush .row-summary {
+    background: var(--panel);
+}
+
+.row-body.flush .row-summary:hover,
+.row-body.flush .finding-row[open] > .row-summary {
+    background: var(--panel2);
+}
+
+.severity-group + .severity-group {
+    border-top: 1px solid var(--line);
+}
+
+.group-summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    background: var(--panel2);
+}
+
+.group-summary .row-chevron {
+    margin-top: 0;
+}
+
+.group-count {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.cve-row .row-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
 }
 
 .empty-state {
@@ -890,39 +1113,6 @@ button:not(:disabled) {
     color: var(--good);
 }
 
-.finding-card {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    gap: 8px;
-    padding: 14px 16px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--panel);
-}
-
-.finding-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px 10px;
-}
-
-.rule-id {
-    color: var(--faint);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    overflow-wrap: anywhere;
-}
-
-.finding-title {
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-}
-
 .finding-text {
     color: var(--muted);
     overflow-wrap: anywhere;
@@ -936,7 +1126,6 @@ button:not(:disabled) {
     padding: 10px 12px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: var(--panel2);
 }
 
 .saving-label {
@@ -974,14 +1163,15 @@ button:not(:disabled) {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    margin-top: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
 .occurrence-item {
     padding: 8px 10px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    background: var(--panel2);
     font-size: 13px;
     overflow-wrap: anywhere;
 }
@@ -991,17 +1181,11 @@ button:not(:disabled) {
     font-size: 12px;
 }
 
-.occurrence-cve {
-    color: var(--high);
-    font-size: 12px;
-}
-
 .code-block {
     margin-top: 6px;
     padding: 8px 10px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    background: var(--code);
     color: var(--text);
     font-family: var(--font-mono);
     font-size: 12px;
@@ -1013,7 +1197,6 @@ button:not(:disabled) {
     padding: 10px 12px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: var(--code);
     overflow-wrap: anywhere;
 }
 
@@ -1040,72 +1223,6 @@ button:not(:disabled) {
     overflow-wrap: anywhere;
 }
 
-/* ── Container images ──────────────────────────────────────────────────────── */
-
-.image-card {
-    min-width: 0;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--panel);
-    overflow: hidden;
-}
-
-.image-card-header {
-    display: flex;
-    width: 100%;
-    flex-direction: column;
-    gap: 8px;
-    padding: 12px 14px;
-    border: 0;
-    background: transparent;
-    text-align: left;
-}
-
-.image-card-header:hover {
-    background: var(--panel2);
-}
-
-.image-card-title {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.image-name {
-    font-weight: 500;
-    overflow-wrap: anywhere;
-}
-
-.expand-icon,
-.severity-expand-icon,
-.cve-expand-icon {
-    display: inline-flex;
-    color: var(--faint);
-}
-
-.expand-icon.open .chevron,
-.severity-expand-icon.open .chevron {
-    transform: rotate(90deg);
-}
-
-.cve-expand-icon .chevron {
-    transform: rotate(90deg);
-}
-
-.cve-expand-icon.open .chevron {
-    transform: rotate(-90deg);
-}
-
-.image-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 14px;
-    color: var(--muted);
-    font-size: 12px;
-}
-
 .fixable-notice {
     color: var(--good);
 }
@@ -1114,99 +1231,12 @@ button:not(:disabled) {
     color: var(--crit);
 }
 
-.image-card-content {
-    border-top: 1px solid var(--line);
-}
-
-.severity-group + .severity-group {
-    border-top: 1px solid var(--line);
-}
-
-.severity-group-header {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 14px;
-    border: 0;
-    background: var(--panel2);
-    text-align: left;
-}
-
-.group-count {
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.cve-list {
-    flex-direction: column;
-}
-
-.cve-item + .cve-item {
-    border-top: 1px solid var(--line);
-}
-
-/* Row 1: CVE id, EPSS, chevron. Row 2: package and fix version. Row 3: short description. */
-.cve-summary {
-    display: grid;
-    width: 100%;
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 3px 10px;
-    padding: 9px 14px;
-    border: 0;
-    background: transparent;
-    font-size: 13px;
-    text-align: left;
-}
-
-.cve-summary:hover {
-    background: var(--panel2);
-}
-
-.cve-id {
-    grid-column: 1;
-    grid-row: 1;
-    font-weight: 500;
-    white-space: nowrap;
-}
-
-.cve-summary .cve-epss {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: start;
-}
-
-.cve-expand-icon {
-    grid-column: 4;
-    grid-row: 1;
-}
-
-.cve-package {
-    grid-column: 1 / 4;
-    grid-row: 2;
-    color: var(--muted);
-    font-size: 12px;
-    overflow-wrap: anywhere;
-}
-
-.cve-short-desc {
-    grid-column: 1 / 4;
-    grid-row: 3;
-    color: var(--faint);
-    font-size: 12px;
-}
-
-.cve-short-desc:empty {
-    display: none;
-}
-
 .cve-epss {
     padding: 1px 6px;
     border: 1px solid var(--line2);
     border-radius: 4px;
     color: var(--muted);
+    font-family: var(--font-sans);
     font-size: 11px;
     font-weight: 600;
     white-space: nowrap;
@@ -1223,12 +1253,7 @@ button:not(:disabled) {
     font-weight: 500;
 }
 
-.cve-details {
-    padding: 4px 14px 12px;
-}
-
 .cve-detail-section {
-    margin-top: 10px;
     font-size: 13px;
     overflow-wrap: anywhere;
 }
@@ -1237,14 +1262,6 @@ button:not(:disabled) {
     color: var(--muted);
     line-height: 1.5;
     white-space: pre-wrap;
-}
-
-/* ── Java dependencies ─────────────────────────────────────────────────────── */
-
-.dependency-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 10px;
 }
 
 .coverage-box {
@@ -1369,19 +1386,62 @@ footer {
         grid-column: span 2;
     }
 
-    .results-grid-layout,
-    .dependency-grid {
-        grid-template-columns: minmax(0, 1fr);
+    /* Phones: the chip goes above the title (Cloud's finding cards), the amount below. */
+    .category-summary {
+        flex-wrap: wrap;
+        padding: 14px;
+    }
+
+    .category-aside {
+        flex-basis: 100%;
+        align-items: flex-start;
+        padding-left: 68px; /* under the title: chevron, gap, grade box, gap */
+        text-align: left;
+    }
+
+    .row-summary {
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        min-height: 44px;
+        padding: 12px 14px;
+    }
+
+    .row-chip {
+        width: auto;
+        flex-basis: calc(100% - 24px);
+    }
+
+    .row-main {
+        flex: 1 1 0;
+    }
+
+    /* Only rows with a chip stack; CVE rows keep the title beside the chevron. */
+    .row-chip ~ .row-main {
+        flex-basis: calc(100% - 24px);
+        margin-left: 24px;
+    }
+
+    .row-chip ~ .row-amount {
+        margin-left: 24px;
+    }
+
+    .row-body {
+        padding: 4px 14px 14px 24px;
+    }
+
+    .row-body.flush {
+        padding-left: 12px;
+    }
+
+    .group-summary {
+        min-height: 44px;
+        padding: 8px 14px;
     }
 
     .severity-card,
     .recommendations-section,
     .savings-panel {
         padding: 16px;
-    }
-
-    .column-body {
-        padding: 10px;
     }
 
     .soft-sell .btn-primary {
@@ -1475,12 +1535,11 @@ footer {
         padding-right: 0;
     }
 
-    .results-grid-layout {
-        grid-template-columns: 1fr;
+    .findings-actions {
+        display: none !important;
     }
 
-    .finding-card,
-    .image-card,
+    .finding-row,
     .severity-card,
     .recommendations-section,
     .grade-item {

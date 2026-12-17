@@ -201,6 +201,7 @@ The HTML report is a self-contained file with embedded styles, scripts and scan 
 
 - A–F grades for overall, cost, IaC security, containers and Java dependencies;
 - finding counts by severity;
+- findings as one expandable list per category (cost, IaC security, containers, Java dependencies), each showing its statistics until opened;
 - recommended next steps based on the findings;
 - export to a print-ready PDF.
 
