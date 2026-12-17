@@ -165,6 +165,7 @@ Scanners can be combined with a comma, e.g. `--scanner regex,containers`.
 | `--download-external-modules` | Allow Checkov to download external Terraform modules. |
 | `--traffic-profile` | `auto`, `small`, `medium` or `large`. Default: `auto`. See [Traffic profiles](#traffic-profiles). |
 | `--fail-on` | Exit with code 1 when the result matches or is worse than the threshold: `any`, `high_critical`, `grade_a` … `grade_f`, `priority_critical` … `priority_info`. `new_any`, `new_high_critical` and `new_critical` count only findings absent from `--baseline` (in CI: those added by the PR) and are skipped without one. Default: `never`. |
+| `--sbom DIRECTORY` | Generate separate CycloneDX JSON SBOM documents for discovered container images. Requires container scanning. Disabled by default. |
 | `--fail-on-unscanned-images` | Exit with code 1 if any container image could not be scanned. The report is still generated. Works independently of `--fail-on` and excludes intentionally ignored images. Disabled by default (warning only). |
 | `--baseline` | Path to an earlier InfraScan JSON result to compare against (cost and finding deltas). |
 | `--baseline-out` | Write the current result as JSON for use as a future baseline, regardless of `--format`. |
@@ -335,9 +336,13 @@ python cli.py . --scanner containers --format html --out report.html --sbom ./sb
 - SBOM generation is disabled by default.
 - The option requires container scanning, either directly or as part
   of a combined scan such as `comprehensive`.
-- Docker Scout generates SBOM documents independently of the configured
-  container vulnerability scanner. It must be installed when running
-  InfraScan locally and is already bundled in the Docker image.
+- [Syft](https://github.com/anchore/syft) generates SBOM documents independently
+  of the configured container vulnerability scanner. Syft 1.54.0 is bundled
+  in the Docker image. Install Syft locally when running the Python CLI
+  directly, and ensure it is available on `PATH`.
+- Syft catalogs Java packages without requiring Docker Scout's Java indexing
+  database. Package, license and dependency metadata depend on what the image
+  contains and what the catalogers can discover.
 - Existing `--include`, `--exclude`, `CONTAINER_IGNORE_IMAGES`,
   registry authentication, and `CONTAINER_SCAN_TIMEOUT` settings apply.
 - The output directory is created automatically when SBOM generation runs.
@@ -348,9 +353,11 @@ python cli.py . --scanner containers --format html --out report.html --sbom ./sb
   to avoid collisions between different image references.
 - SBOM documents are separate from vulnerability reports and do not
   affect security grades.
-- If an image SBOM cannot be generated, InfraScan logs the error,
-  continues processing the remaining images, and exits with code 1
-  after writing the regular scan report.
+- If an image SBOM cannot be generated, InfraScan logs a warning and
+  continues processing the remaining images and writing the regular report.
+  Individual SBOM failures do not change the exit code. Existing `--fail-on`
+  and `--fail-on-unscanned-images` behavior remains unchanged. Invalid output
+  directory configuration is still an error.
 - Use a fresh output directory for each run to avoid mixing newly
   generated documents with files from previous scans.
 

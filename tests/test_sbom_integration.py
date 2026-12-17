@@ -292,10 +292,23 @@ def test_parser_rejects_sbom_without_container_scanning(tmp_path):
                 "file": "compose.yml",
                 "reason": "SBOM generation failed",
             }],
-            1,
+            0,
+        ),
+        (
+            True,
+            [
+                {"image": "missing:first", "file": "compose.yml",
+                 "reason": "image not found"},
+                {"image": "missing:second", "file": "compose.yml",
+                 "reason": "authentication failed"},
+            ],
+            0,
         ),
     ],
 )
+@pytest.mark.parametrize("extra_args", [
+    [], ["--fail-on-unscanned-images"], ["--fail-on", "any"],
+])
 def test_cli_sbom_exit_code(
     tmp_path,
     monkeypatch,
@@ -303,6 +316,7 @@ def test_cli_sbom_exit_code(
     enabled,
     failures,
     expected_exit_code,
+    extra_args,
 ):
     import json
 
@@ -330,6 +344,7 @@ def test_cli_sbom_exit_code(
         "--no-tips",
     ]
 
+    arguments.extend(extra_args)
     if enabled:
         arguments.extend(["--sbom", str(output_dir)])
 

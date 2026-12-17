@@ -1,4 +1,5 @@
 import json
+import stat
 import subprocess
 from pathlib import Path
 from unittest.mock import Mock
@@ -26,7 +27,7 @@ def sample_sbom():
     }
 
 
-def mock_scout(monkeypatch, data):
+def mock_syft(monkeypatch, data):
     run = Mock(return_value=subprocess.CompletedProcess(
         args=[],
         returncode=0,
@@ -67,27 +68,32 @@ def test_filename_length_is_bounded():
 
 def test_generate_image_sbom(tmp_path, monkeypatch):
     data = sample_sbom()
-    run = mock_scout(monkeypatch, data)
+    run = mock_syft(monkeypatch, data)
 
     path = sbom.generate_image_sbom("alpine:3.22", tmp_path)
 
     assert path.is_file()
     assert json.loads(path.read_text(encoding="utf-8")) == data
     assert run.call_args.args[0] == [
-        "docker-scout",
-        "sbom",
-        "--format",
-        "cyclonedx",
-        "image://alpine:3.22",
+        "syft",
+        "scan",
+        "--from", "docker",
+        "--from", "registry",
+        "-o", "cyclonedx-json",
+        "--", "alpine:3.22",
     ]
     assert run.call_args.kwargs["timeout"] > 0
+    env = run.call_args.kwargs["env"]
+    assert env["SYFT_CHECK_FOR_APP_UPDATE"] == "false"
+    assert env["TMPDIR"] == env["SYFT_CACHE_DIR"]
+    assert not Path(env["SYFT_CACHE_DIR"]).exists()
     assert not list(tmp_path.glob("*.tmp"))
 
 
 def test_empty_component_list_is_valid(tmp_path, monkeypatch):
     data = sample_sbom()
     data["components"] = []
-    mock_scout(monkeypatch, data)
+    mock_syft(monkeypatch, data)
 
     path = sbom.generate_image_sbom("scratch", tmp_path)
 
@@ -106,7 +112,7 @@ def test_empty_component_list_is_valid(tmp_path, monkeypatch):
     },
 ])
 def test_invalid_sbom_is_not_saved(tmp_path, monkeypatch, data):
-    mock_scout(monkeypatch, data)
+    mock_syft(monkeypatch, data)
 
     with pytest.raises(sbom.SbomError, match="invalid CycloneDX"):
         sbom.generate_image_sbom("alpine:3.22", tmp_path)
@@ -129,7 +135,7 @@ def test_invalid_json_is_not_saved(tmp_path, monkeypatch):
     assert not list(tmp_path.iterdir())
 
 
-def test_missing_docker_scout(tmp_path, monkeypatch):
+def test_missing_syft(tmp_path, monkeypatch):
     monkeypatch.setattr(
         sbom.subprocess,
         "run",
@@ -247,7 +253,7 @@ def test_generate_one_file_per_unique_image(tmp_path, monkeypatch):
 
     login = Mock()
     monkeypatch.setattr(sbom, "perform_all_logins", login)
-    run = mock_scout(monkeypatch, sample_sbom())
+    run = mock_syft(monkeypatch, sample_sbom())
 
     output = tmp_path / "sbom"
 
@@ -294,7 +300,7 @@ def test_generation_continues_after_failure(tmp_path, monkeypatch):
     assert len(list(output.glob("*.cdx.json"))) == 1
 
 
-def test_no_images_does_not_call_scout(tmp_path, monkeypatch):
+def test_no_images_does_not_call_syft(tmp_path, monkeypatch):
     login = Mock()
     run = Mock()
 
@@ -308,3 +314,65 @@ def test_no_images_does_not_call_scout(tmp_path, monkeypatch):
     assert failures == []
     login.assert_not_called()
     run.assert_not_called()
+
+
+@pytest.mark.parametrize("existing_file", [False, True])
+def test_sbom_is_readable_by_other_users(tmp_path, monkeypatch, existing_file):
+    mock_syft(monkeypatch, sample_sbom())
+    image = "alpine:3.22"
+    destination = tmp_path / sbom.sbom_filename(image)
+    if existing_file:
+        destination.write_text("old content", encoding="utf-8")
+        destination.chmod(0o600)
+
+    result = sbom.generate_image_sbom(image, tmp_path)
+
+    assert result == destination
+    assert stat.S_IMODE(result.stat().st_mode) == 0o644
+    assert json.loads(result.read_text(encoding="utf-8")) == sample_sbom()
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+@pytest.mark.parametrize("stderr, returncode, expected", [
+    ("image not found: " + "details " * 80 + "end", 1,
+     "image not found: " + "details " * 80 + "end"),
+    ('{"level":"error","msg":"registry unavailable"}\n'
+     '{"message":"authentication failed"}', 1,
+     "registry unavailable\nauthentication failed"),
+    ("could not resolve image:\n  - registry: no such host", 1,
+     "could not resolve image:\n- registry: no such host"),
+    ('{"msg": broken JSON', 1, '{"msg": broken JSON'),
+    (" \n", 7, "Syft exited with code 7"),
+])
+def test_generation_preserves_error_details(tmp_path, monkeypatch, stderr,
+                                            returncode, expected):
+    monkeypatch.setattr(
+        sbom.subprocess, "run",
+        Mock(return_value=subprocess.CompletedProcess([], returncode, "", stderr)),
+    )
+    with pytest.raises(sbom.SbomError) as error:
+        sbom.generate_image_sbom("missing:latest", tmp_path)
+    assert str(error.value) == expected
+    assert not list(tmp_path.iterdir())
+
+
+def test_generation_redacts_credentials(tmp_path, monkeypatch):
+    monkeypatch.setenv("DOCKER_HUB_PASSWORD", "example-secret-value")
+    stderr = (
+        "authentication failed: example-secret-value\n"
+        "https://user:private-password@registry.example/v2/?token=private-token\n"
+        "Authorization: Bearer private-bearer"
+    )
+    monkeypatch.setattr(
+        sbom.subprocess, "run",
+        Mock(return_value=subprocess.CompletedProcess([], 1, "", stderr)),
+    )
+    with pytest.raises(sbom.SbomError) as error:
+        sbom.generate_image_sbom("missing:latest", tmp_path)
+    reason = str(error.value)
+    assert "authentication failed" in reason
+    assert "registry.example" in reason
+    for secret in ("example-secret-value", "private-password", "private-token",
+                   "private-bearer"):
+        assert secret not in reason
+    assert "[REDACTED]" in reason

@@ -981,18 +981,13 @@ def main():
         )
 
         sbom_failures = scan_info.get("sbom_failures", [])
-        failed_on_sbom = (
-            getattr(args, "sbom", None) is not None
-            and bool(sbom_failures)
-        )
-
-        if failed_on_sbom:
-            logger.error(
+        if sbom_failures:
+            logger.warning(
                 "SBOM generation failed for %d image(s).",
                 len(sbom_failures),
             )
 
-        if failed_on_findings or failed_on_unscanned_images or failed_on_sbom:
+        if failed_on_findings or failed_on_unscanned_images:
             _finish(started, 1)
 
         _finish(started, 0)

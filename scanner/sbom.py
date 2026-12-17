@@ -1,4 +1,4 @@
-"""Generate CycloneDX SBOMs for container images using Docker Scout."""
+"""Generate CycloneDX SBOMs for container images using Syft."""
 
 import hashlib
 import json
@@ -67,6 +67,49 @@ def collect_images(
     return drop_ignored_images(images)
 
 
+def _format_syft_error(stderr: str, returncode: int) -> str:
+    """Preserve diagnostic messages while removing common credential values."""
+    messages = []
+    for line in stderr.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            record = json.loads(line)
+        except ValueError:
+            messages.append(line)
+            continue
+        if isinstance(record, dict):
+            for key in ("msg", "message", "error", "reason", "detail"):
+                value = record.get(key)
+                if isinstance(value, str) and value.strip():
+                    messages.append(value.strip())
+                    break
+        else:
+            messages.append(line)
+
+    reason = "\n".join(messages) or f"Syft exited with code {returncode}"
+    secrets = {
+        value for key, value in os.environ.items()
+        if value and re.search(
+            r"(?:PASSWORD|PASSWD|TOKEN|SECRET|API_KEY|ACCESS_KEY|AUTHORIZATION)",
+            key, re.IGNORECASE,
+        )
+    }
+    for secret in sorted(secrets, key=len, reverse=True):
+        reason = reason.replace(secret, "[REDACTED]")
+    reason = re.sub(r"(?i)(https?://)[^/\s@]+@", r"\1[REDACTED]@", reason)
+    reason = re.sub(
+        r"(?i)([?&](?:access_token|token|password|api_key|signature)=)[^&\s\"']+",
+        r"\1[REDACTED]", reason,
+    )
+    reason = re.sub(
+        r"(?i)(\b(?:bearer|basic)\s+)[A-Za-z0-9._~+/=-]+",
+        r"\1[REDACTED]", reason,
+    )
+    return reason
+
+
 def generate_image_sbom(image: str, output_dir: Path) -> Path:
     """Generate and atomically save a CycloneDX JSON document."""
     reason = unresolved_image_reason(image)
@@ -76,38 +119,42 @@ def generate_image_sbom(image: str, output_dir: Path) -> Path:
     timeout = image_scan_timeout()
 
     command = [
-        "docker-scout",
-        "sbom",
-        "--format",
-        "cyclonedx",
-        f"image://{image}",
+        "syft",
+        "scan",
+        "--from", "docker",
+        "--from", "registry",
+        "-o", "cyclonedx-json",
+        "--", image,
     ]
 
     try:
-        result = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=timeout,
-        )
+        with tempfile.TemporaryDirectory(prefix="infrascan-syft-") as cache_dir:
+            env = os.environ.copy()
+            env["SYFT_CHECK_FOR_APP_UPDATE"] = "false"
+            env["SYFT_CACHE_DIR"] = cache_dir
+            env["TMPDIR"] = cache_dir
+            result = subprocess.run(
+                command,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                timeout=timeout,
+                env=env,
+            )
     except FileNotFoundError as error:
-        raise SbomError("Docker Scout is not installed") from error
+        raise SbomError("Syft is not installed") from error
     except subprocess.TimeoutExpired as error:
         raise SbomError(
             f"SBOM generation timed out after {timeout}s"
         ) from error
 
     if result.returncode != 0:
-        reason = result.stderr.strip()[-300:]
-        raise SbomError(
-            reason or f"Docker Scout exited with code {result.returncode}"
-        )
+        raise SbomError(_format_syft_error(result.stderr, result.returncode))
 
     try:
         data = json.loads(result.stdout)
     except json.JSONDecodeError as error:
-        raise SbomError("Docker Scout returned invalid JSON") from error
+        raise SbomError("Syft returned invalid JSON") from error
 
     if (
         not isinstance(data, dict)
@@ -116,7 +163,7 @@ def generate_image_sbom(image: str, output_dir: Path) -> Path:
         or not data["specVersion"]
         or not isinstance(data.get("components", []), list)
     ):
-        raise SbomError("Docker Scout returned an invalid CycloneDX document")
+        raise SbomError("Syft returned an invalid CycloneDX document")
 
     destination = output_dir / sbom_filename(image)
     temporary_path = None
@@ -133,6 +180,7 @@ def generate_image_sbom(image: str, output_dir: Path) -> Path:
             json.dump(data, temporary, ensure_ascii=False, indent=2)
             temporary.write("\n")
 
+        os.chmod(temporary_path, 0o644)
         os.replace(temporary_path, destination)
     finally:
         if temporary_path is not None:
